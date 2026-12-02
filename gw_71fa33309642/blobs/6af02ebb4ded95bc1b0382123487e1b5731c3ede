@@ -1,0 +1,34 @@
+"""Stitch one area of any level into one picture (instrumentation: Mario is teleported along the area, camera forced, 2 frames per view,
+invulnerable, time kept up; moving platforms and enemies are wherever the 2 frames left them).
+usage: panorama_level.py BUILD_DIR OUT_DIR LEVEL [AREA]    e.g. panorama_level.py /hutian/builds/build-3/game/w1 out 1-2 main"""
+import sys, os, json, io
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+from PIL import Image
+BUILD, OUT, LEVEL = sys.argv[1], sys.argv[2], sys.argv[3]
+AREA = sys.argv[4] if len(sys.argv) > 4 else None
+os.makedirs(OUT, exist_ok=True)
+d = Drive(BUILD, hash_="#level=" + LEVEL, scale=1); d.start_game()
+if AREA:
+    d.js("(()=>{const g=SMB.game; g.loadArea(g.levelId,'%s'); g.state='play';})()" % AREA)
+    d.step(2)
+name = d.js("SMB.game.area.name")
+W = d.js("SMB.game.area.pxWidth || SMB.game.area.width*16")
+H = d.js("SMB.game.area.pxHeight || 240")
+shots = []; x = 0
+while x < W:
+    cam = min(x, W - 256)
+    d.js("(()=>{const g=SMB.game,p=g.player;p.invuln=9999;p.control=false;g.camX=%d;p.x=%d;p.y=-40;p.vy=0;g.time=400;g.updateCamera=()=>{};})()" % (cam, cam + 120))
+    d.step(2)
+    d.js("SMB.game.camX=%d" % cam)
+    img = Image.open(io.BytesIO(d.frame_png())).convert('RGB')
+    shots.append((cam, img)); x += 256
+pano = Image.new('RGB', (W, 240))
+for cam, img in shots: pano.paste(img, (cam, 0))
+tag = f"{LEVEL}_{name}"
+pano.save(os.path.join(OUT, f'panorama_{tag}.png'))
+for i in range(0, W, 1024):
+    pano.crop((i, 0, min(i + 1024, W), 240)).resize((min(1024, W - i) * 2, 480), Image.NEAREST).save(os.path.join(OUT, f'pano_{tag}_{i:04d}.png'))
+json.dump({'level': LEVEL, 'area': name, 'width_px': W, 'errors': d.errors, 'failed_count': len(d.failed), 'console': d.console[:10]}, open(os.path.join(OUT, f'panorama_{tag}.json'), 'w'))
+print(tag, W, d.errors, len(d.failed))
+d.close()

@@ -1,0 +1,157 @@
+// Playtest search tool (instrumentation, not the game): snapshot/restore of the whole game state and a beam search over
+// button macros that finds a keyboard-input log which plays a level to its end. The result is always re-played from a
+// fresh page on the UNMODIFIED build (tools/replay_log.py) - only that replay counts as evidence.
+// Needs a build with SMB.__rng (hidden RNG of world1.js exposed; see tools/instrument_build.py) and ?manual.
+let SRCH_LAST = null;
+window.SRCH = (function () {
+  const SMB = window.SMB;
+  const NAMES = ['left', 'right', 'down', 'B', 'A', 'start'];
+  const G = () => SMB.game;
+  const isHost = (o) => (typeof Node !== 'undefined' && o instanceof Node) || (typeof CanvasRenderingContext2D !== 'undefined' && o instanceof CanvasRenderingContext2D) ||
+    (typeof HTMLMediaElement !== 'undefined' && o instanceof HTMLMediaElement) || (typeof ImageBitmap !== 'undefined' && o instanceof ImageBitmap) || o === window || o === SMB;
+
+  function clone(o, seen) {
+    if (o === null || typeof o !== 'object') return o;
+    const hit = seen.get(o); if (hit !== undefined) return hit;
+    if (isHost(o)) return o;
+    let c;
+    if (Array.isArray(o)) {
+      c = new Array(o.length); seen.set(o, c);
+      for (let i = 0; i < o.length; i++) { const v = o[i]; c[i] = (v === null || typeof v !== 'object') ? v : clone(v, seen); }
+      return c;
+    }
+    if (ArrayBuffer.isView(o)) { c = o.slice(); seen.set(o, c); return c; }
+    if (o instanceof Map) { c = new Map(); seen.set(o, c); o.forEach((v, k) => c.set(clone(k, seen), clone(v, seen))); return c; }
+    if (o instanceof Set) { c = new Set(); seen.set(o, c); o.forEach((v) => c.add(clone(v, seen))); return c; }
+    c = Object.create(Object.getPrototypeOf(o)); seen.set(o, c);
+    for (const k of Object.keys(o)) { const v = o[k]; c[k] = (v === null || typeof v !== 'object') ? v : clone(v, seen); }
+    return c;
+  }
+
+  function snapshot() {
+    const g = G(), seen = new Map();
+    const copy = clone(g, seen);
+    const I = SMB.Input;
+    return { copy, input: { down: Object.assign({}, I.down), tapped: Object.assign({}, I.tapped), held: Object.assign({}, I.held), prev: Object.assign({}, I.prev) }, rng: SMB.__rng.get() };
+  }
+  function restore(s) {
+    const g = G(), seen = new Map([[s.copy, g]]);
+    for (const k of Object.keys(g)) if (!(k in s.copy)) delete g[k];
+    for (const k of Object.keys(s.copy)) { const v = s.copy[k]; g[k] = (v === null || typeof v !== 'object') ? v : clone(v, seen); }
+    const I = SMB.Input;
+    I.down = Object.assign({}, s.input.down); I.tapped = Object.assign({}, s.input.tapped); I.held = Object.assign({}, s.input.held); I.prev = Object.assign({}, s.input.prev);
+    SMB.__rng.set(s.rng);
+  }
+
+  function muteAll() {
+    const S = SMB.Sound; if (!S || S.__stubbed) return; S.__stubbed = true;
+    for (const k of Object.keys(S)) if (typeof S[k] === 'function' && k !== 'load') S[k] = function () { return undefined; };
+  }
+
+  const setMask = (m) => { const I = SMB.Input; NAMES.forEach((n, i) => { I.down[n] = !!((m >> i) & 1); }); };
+  const mask = () => { const I = SMB.Input; return NAMES.reduce((m, n, i) => m | ((I.down[n] ? 1 : 0) << i), 0); };
+
+  // start a new game from the title exactly like the replay tool does; returns when state is 'play'
+  function startGame() {
+    const g = G(), I = SMB.Input;
+    if (g.state !== 'title') g.toTitle();
+    I.down = {}; I.tapped = {}; I.held = {}; I.prev = {};
+    I.down.start = true; g.update(); I.down.start = false; g.update();
+    let guard = 0; while (g.state !== 'play' && guard++ < 800) g.update();
+    return g.state;
+  }
+
+  const CFG = { power: 4, coin: 0, x: 1, goal: null, areaBase: null, avoidArea: null, warp: false, roof: null, custom: null };
+  const dead = () => { const g = G(); if (CFG.avoidArea && g.area.name === CFG.avoidArea) return true; return g.state === 'dying' || g.state === 'gameover' || g.state === 'timeup' || (g.player && g.player.dead); };
+  const AREA_BASE = { intro: 0, main: 1000, coinroom: -50000, exit: 100000 };
+  // CFG.goal = {area, x, feet}: in that area the score peaks at the goal position (x in px, feet = p.y + p.h) instead of growing with x
+  function score() {
+    const g = G(), p = g.player;
+    let px = p.x, extra = 0;
+    const gl = CFG.goal;
+    if (gl && g.area.name === gl.area) {
+      if (px > gl.x) px = gl.x - (px - gl.x) * 3;
+      if (Math.abs(p.x - gl.x) < 48) extra = -Math.abs(p.y + p.h - gl.feet) * 2;
+    }
+    if (CFG.roof && g.area.name === 'main' && p.x >= CFG.roof.x0) extra += CFG.roof.k * (208 - (p.y + p.h));
+    if (CFG.custom) extra += CFG.custom(g, p);
+    return ((CFG.areaBase || AREA_BASE)[g.area.name] || 0) + extra + CFG.x * px + (p.power || 0) * CFG.power + g.coins * CFG.coin + (g.state === 'flag' || g.state === 'axe' ? 1e6 : 0);
+  }
+  function key() {
+    const g = G(), p = g.player;
+    const I = SMB.Input; return (I.down.A ? 'A' : 'a') + (I.down.B ? 'B' : 'b') + (I.down.down ? 'D' : 'd') + g.area.name + '|' + Math.round(p.x / 3) + '|' + Math.round(p.y / 4) + '|' + (p.onGround ? 1 : 0) + '|' + Math.round(p.vx * 2) + '|' + Math.round(p.vy * 1.5) + '|' + (p.power || 0) + '|' + (g.platforms ? g.platforms.length : 0);
+  }
+
+  // 12 macros of L frames: direction (right / none / left) x B x A
+  function macros() {
+    const R = 1 << 1, Lf = 1 << 0, B = 1 << 3, A = 1 << 4, D = 1 << 2, out = [];
+    for (const dir of [R, 0, Lf]) for (const b of [B, 0]) for (const a of [A, 0]) out.push(dir | b | a);
+    out.push(R | B | A | D); // pipes: down
+    out.push(D);
+    return out;
+  }
+
+  // Beam search from the live game (state 'play'). opts: {width, L, maxDepth, done(g) -> bool, extra: [mask...]}
+  function beam(opts) {
+    const g = G();
+    const W = opts.width || 120, L = opts.L || 8, maxDepth = opts.maxDepth || 400, MC = opts.macros || macros();
+    muteAll();
+    const startLevel = g.levelId;
+    let nodes = [{ snap: snapshot(), log: [], sc: score() }];
+    const t0 = performance.now(); let stat = { depth: 0, evals: 0 };
+    const finished = () => CFG.warp ? (g.state === 'clearscreen' || g.levelId !== startLevel) : (opts.done ? opts.done(g, startLevel) : (g.state === 'flag' || g.state === 'axe' || g.levelId !== startLevel || g.state === 'clearscreen'));
+    for (let depth = 0; depth < maxDepth; depth++) {
+      const cand = new Map();
+      for (let ni = 0; ni < nodes.length; ni++) {
+        const nd = nodes[ni];
+        for (let mi = 0; mi < MC.length; mi++) {
+          restore(nd.snap); setMask(MC[mi]);
+          let ok = true, win = false, f = 0;
+          for (; f < L; f++) {
+            g.update(); stat.evals++;
+            if (dead()) { ok = false; break; }
+            if (finished()) { win = true; f++; break; }
+          }
+          if (!ok) continue;
+          if (win) {
+            const log = nd.log.concat(new Array(f).fill(MC[mi]));
+            return { ok: true, log, depth, stat, ms: Math.round(performance.now() - t0), state: g.state, level: g.levelId };
+          }
+          const k = key(), sc = score();
+          const old = cand.get(k);
+          if (!old || sc > old.sc) cand.set(k, { parent: nd, mi, sc });
+        }
+      }
+      if (cand.size === 0) return { ok: false, why: 'all candidates died', depth, stat, ms: Math.round(performance.now() - t0) };
+      let arr = Array.from(cand.values()).sort((a, b) => b.sc - a.sc);
+      // keep the top width by score but reserve 20% for diversity (random picks from the rest)
+      const top = arr.slice(0, Math.floor(W * 0.8)); const rest = arr.slice(top.length);
+      const div = []; for (let i = 0; i < W - top.length && rest.length; i++) { const j = Math.floor(Math.random() * rest.length); div.push(rest.splice(j, 1)[0]); }
+      const sel = top.concat(div);
+      const next = [];
+      for (const c of sel) {
+        restore(c.parent.snap); setMask(MC[c.mi]);
+        for (let f = 0; f < L; f++) g.update();
+        next.push({ snap: snapshot(), log: c.parent.log.concat(new Array(L).fill(MC[c.mi])), sc: c.sc });
+      }
+      nodes = next; stat.depth = depth; SRCH_LAST = { nodes, depth };
+      if (opts.progress && depth % opts.progress === 0) opts.progressLog.push({ depth, best: Math.round(nodes[0].sc), n: nodes.length, ms: Math.round(performance.now() - t0), x: Math.round(nodes[0].snap.copy.player.x) });
+    }
+    return { ok: false, why: 'maxDepth', stat, ms: Math.round(performance.now() - t0) };
+  }
+
+  // step with no input until the next level is playable (or the game ends); returns the idle frame count
+  function idleUntilPlay(max) {
+    const g = G(); let n = 0; setMask(0);
+    const lvl = g.levelId;
+    while (n < (max || 4000)) { g.update(); n++; if ((g.state === 'play' && g.levelId !== lvl) || g.state === 'clearscreen' || g.state === 'title') break; }
+    return n;
+  }
+  function applyLog(log) { const g = G(); for (const m of log) { setMask(m); g.update(); } }
+  function trace() {
+    const g = G(), p = g.player;
+    return [g.frame, g.state, g.levelId, g.area && g.area.name, p && +p.x.toFixed(2), p && +p.y.toFixed(2), g.score, g.coins, g.lives, g.time, p && p.power];
+  }
+
+  return { CFG, last: () => SRCH_LAST, clone, snapshot, restore, muteAll, setMask, mask, startGame, beam, applyLog, idleUntilPlay, trace, dead, score, key, macros, NAMES };
+})();

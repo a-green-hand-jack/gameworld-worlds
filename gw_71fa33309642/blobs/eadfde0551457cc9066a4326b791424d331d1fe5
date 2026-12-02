@@ -1,0 +1,10 @@
+#!/bin/bash
+# usage: suite_grid.sh BUILD_A BUILD_B OUT_DIR  -- deterministic lift landing grid on both builds, then a trial-by-trial comparison
+A=$1; B=$2; O=$3; P=/hutian/.venv/bin/python3; cd /hutian/repo; mkdir -p "$O"
+for lv in 1-2 1-3; do
+  $P tools/probe_lifts_grid.py $A $lv $O/grid_a_$lv.json > $O/grid_a_$lv.txt 2>&1 &
+  $P tools/probe_lifts_grid.py $B $lv $O/grid_b_$lv.json > $O/grid_b_$lv.txt 2>&1 &
+done
+wait
+for lv in 1-2 1-3; do $P tools/compare_grid.py $O/grid_a_$lv.json $O/grid_b_$lv.json > $O/compare_$lv.txt 2>&1; done
+echo "HUTIAN_WAKE: suite_grid done"

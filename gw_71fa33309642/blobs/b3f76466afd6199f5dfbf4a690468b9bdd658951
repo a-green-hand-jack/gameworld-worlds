@@ -1,0 +1,43 @@
+"""Pipe at col 57 -> bonus room -> coins -> side pipe -> back in 1-1 (deterministic stepping)."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+d = Drive(sys.argv[1], scale=2); d.start_game(); R = {}
+def S(): return d.state()
+def shot(n): d.shot(os.path.join(OUT, n + '.png'))
+d.js("""(()=>{const g=SMB.game,p=g.player,a=g.area; p.power=0;p.setSize();g.power=0; p.x=57*16+5; p.y=9*16-p.h; p.vx=0;p.vy=0;p.onGround=true; g.camX=p.x-80;
+  a.enemyDefs.forEach((e,i)=>{a.spawned[i]=true;}); g.enemies=[];})()""")
+d.step(3); shot('pipe_on_top'); d.set('down', True); seq = []
+for i in range(200):
+    d.step(1); s = S(); st = s['state'] + '/' + str(s['area'])
+    if not seq or seq[-1][1] != st: seq.append((i, st))
+    if i == 16: shot('pipe_entering')
+    if s['area'] == 'coinroom' and s['state'] == 'play': break
+d.set('down', False)
+R['enter'] = seq; d.step(5); shot('coinroom_enter')
+c0 = S()['coins']; sc0 = S()['score']; n = 0; seq = []; jumpf = -100
+d.set('right', True); d.set('B', True)
+while n < 300 and S()['area'] == 'coinroom' and S()['state'] in ('play', 'pipe'):
+    d.step(1); n += 1; s = S()
+    if s['ground'] and n - jumpf > 14 and s['state'] == 'play' and s['x'] < 150:
+        d.set('A', True); jumpf = n
+    elif n - jumpf > 36: d.set('A', False)
+    if n % 120 == 0: shot('coinroom_%04d' % n)
+d.set('A', False); d.set('B', False)
+R['coinroom'] = {'x_end': S()['x'], 'frames_in_room': n, 'coins': S()['coins'] - c0, 'score_gain': S()['score'] - sc0, 'state': S()['state']}
+seq = []
+for i in range(600):
+    s = S(); st = s['state'] + '/' + str(s['area'])
+    if not seq or seq[-1][1] != st: seq.append((i, st))
+    if s['area'] == 'main' and s['state'] == 'play': break
+    on_floor = s['y'] > 185
+    d.set('right', on_floor or s['x'] < 170); d.set('left', (not on_floor) and s['x'] >= 170)
+    d.step(1)
+d.set('left', False)
+d.set('right', False); d.step(10); shot('exit_back_in_main')
+R['exit'] = {'transitions': seq, 'x': S()['x'], 'camX': S()['camX'], 'area': S()['area'], 'time': S()['time'], 'power': S()['power']}
+R['sound_calls'] = d.sound_summary()
+R['console_errors'] = d.errors
+json.dump(R, open(os.path.join(OUT, 'probe_pipe.json'), 'w'), indent=1)
+print(json.dumps(R)); d.close()

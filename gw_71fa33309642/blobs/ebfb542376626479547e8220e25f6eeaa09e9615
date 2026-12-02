@@ -1,0 +1,63 @@
+"""Deterministic driver for the SMB web remake (?manual build): load from file://, step frames, press buttons.
+Used by the playtester scripts; works with any build folder that exposes SMB.step / SMB.Input / SMB.game."""
+import os, json, io, base64
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+class Drive:
+    def __init__(self, build_dir, hash_="", scale=3, manual=True):
+        self.p = sync_playwright().start()
+        self.browser = os.environ.get("SMB_BROWSER", "chromium")  # "firefox" needs LD_LIBRARY_PATH=/hutian/.mamba/ffdeps/lib
+        self.b = (self.p.firefox.launch() if self.browser == "firefox" else
+                  self.p.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"]))
+        self.pg = self.b.new_page(viewport={"width": 256 * scale, "height": 240 * scale})
+        self.console, self.errors, self.failed = [], [], []
+        self.pg.on("console", lambda m: self.console.append((m.type, m.text)))
+        self.pg.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.pg.on("requestfailed", lambda r: self.failed.append(r.url))
+        url = "file://" + os.path.abspath(build_dir) + "/index.html" + ("?manual" if manual else "") + hash_
+        self.pg.goto(url)
+        self.pg.wait_for_function("window.SMB && SMB.loaded", timeout=30000)
+        self.pg.add_script_tag(path=os.path.join(HERE, "smb_bot.js"))
+        self.js("""(() => { const S = SMB.Sound; if (!S) return; window.__snd = [];
+          for (const k of ['play', 'playMusic', 'stopMusic', 'pauseMusic', 'resumeMusic', 'setFast']) { const f = S[k]; if (!f) continue;
+            S[k] = function (...a) { window.__snd.push({f: SMB.game ? SMB.game.frame : -1, k, a: a.filter(x => typeof x !== 'function').map(String), muted: !!S.muted, have: a[0] ? !!S.sources[a[0]] : null}); return f.apply(this, a); }; } })()""")
+
+    def js(self, code): return self.pg.evaluate(code)
+    def step(self, n=1): return self.js(f"SMB.step({n})")
+    def set(self, b, v): self.js(f"SMB.Input.set('{b}', {'true' if v else 'false'})")
+    def hold(self, buttons, frames):
+        for b in buttons: self.set(b, True)
+        self.step(frames)
+        for b in buttons: self.set(b, False)
+    def tap(self, b, after=2):
+        self.hold([b], 2); self.step(after)
+    def state(self):
+        return self.js("""(() => { const g = SMB.game, p = g.player; return {state: g.state, frame: g.frame, level: g.levelId,
+          area: g.area && g.area.name, score: g.score, coins: g.coins, lives: g.lives, time: g.time, camX: g.camX,
+          x: p && p.x, y: p && p.y, vx: p && p.vx, vy: p && p.vy, ground: p && p.onGround, power: p && p.power,
+          star: p && p.star, invuln: p && p.invuln, dead: p && p.dead, crouch: p && p.crouch,
+          enemies: g.enemies.filter(e => !e.dead).map(e => ({t: e.type, x: +e.x.toFixed(1), y: +e.y.toFixed(1), dying: !!e.dying, vx: e.vx})),
+          items: g.items.filter(e => !e.dead).map(e => ({t: e.type || e.kind || e.constructor.name, x: +e.x.toFixed(1), y: +e.y.toFixed(1)})) }; })()""")
+    def events(self): return self.js("SMB.game.events.slice()")
+    def sounds(self): return self.js("window.__snd || []")
+    def sound_summary(self):
+        out = {}
+        for e in self.sounds():
+            key = e["k"] + ":" + (e["a"][0] if e["a"] else "")
+            out[key] = out.get(key, 0) + 1
+        return out
+    def shot(self, path): self.pg.locator("#screen").screenshot(path=path)
+    def frame_png(self):
+        return self.pg.locator("#screen").screenshot()
+    def close(self):
+        self.b.close(); self.p.stop()
+
+    def start_game(self):
+        self.tap("start", after=1)
+        n = 0
+        while self.state()["state"] != "play" and n < 600:
+            self.step(5); n += 5
+        return n

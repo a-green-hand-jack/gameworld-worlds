@@ -1,0 +1,69 @@
+"""One continuous key log from the title that, in 1-3, boards the vertical lift near the bottom and RIDES IT UP (no input while it rises), then goes on to the flag and plays 1-4 to Toad.
+1-1 and 1-2 are taken from an earlier campaign log (--prefix-log, first --prefix-len frames = up to the start of 1-3); the 1-3 lift ride and the rest are searched on the instrumented copy.
+Only the replay on the unmodified build (tools/replay_log.py) is evidence.   usage: campaign_ride.py INSTR_BUILD OUT.json --prefix-log CAMPAIGN.json --prefix-len 5770"""
+import sys, os, json, time, argparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+from campaign import rle
+HERE = os.path.dirname(os.path.abspath(__file__))
+def unrle(r): return [m for m, n in r for _ in range(n)]
+ap = argparse.ArgumentParser()
+ap.add_argument("build"); ap.add_argument("out"); ap.add_argument("--prefix-log", required=True); ap.add_argument("--prefix-len", type=int, default=5770)
+ap.add_argument("--width", type=int, default=120)
+a = ap.parse_args()
+prefix = unrle(json.load(open(a.prefix_log))["log_rle"])[:a.prefix_len]
+d = Drive(a.build, scale=1)
+d.pg.add_script_tag(path=os.path.join(HERE, "smb_search.js"))
+d.js("SRCH.muteAll(); SRCH.CFG.power=4; SRCH.startGame()")
+d.js("SRCH.applyLog(%s)" % json.dumps(prefix))
+print("after prefix", d.js("SRCH.trace()"), flush=True)
+full = list(prefix); segs = []
+# A: board the vertical lift (x 880) near the bottom of its travel
+d.js("SRCH.CFG.goal = {area:'main', x: 904, feet: 150}")
+d.js("window.__s0 = SRCH.snapshot()")
+w = 60
+for attempt in range(4):
+    d.js("SRCH.restore(window.__s0)")
+    res = d.js("""SRCH.beam({width:%d, L:6, maxDepth:500, done:(g)=>{const l=g.platforms[0],p=g.player; return p.riding===l && Math.abs(p.vx)<0.05 && p.x>l.x+6 && p.x+p.w<l.x+l.w-6 && l.dy<-0.1 && l.y>200;}})""" % w)
+    print("board width", w, {k: v for k, v in res.items() if k != 'log'}, flush=True)
+    if res.get("ok"): break
+    w *= 2
+assert res.get("ok"), "boarding failed"
+full += res["log"]
+# ride up with no input until the lift is near the top; riding must hold the whole way
+d.js("SRCH.goalOff = true; SRCH.CFG.goal = null")
+ride = d.js("""(()=>{const g=SMB.game,l=g.platforms[0],p=g.player; SRCH.setMask(0); let n=0, lost=0, minfeet=1e9; while(l.y>104 && n<400){ g.update(); n++; if(p.riding!==l) lost++; } return {n, lost, ly:l.y, feet_minus_top:p.y+p.h-l.y, riding:!!p.riding};})()""")
+print("ride", ride, flush=True)
+assert ride["lost"] == 0 and ride["riding"], "lost the lift while riding up (instrumented copy)"
+full += [0] * ride["n"]
+segs.append({"what": "board lift", "frames": len(res["log"]), "width": w, "ride_idle": ride})
+# B: from the top of the lift to the flag
+d.js("window.__s1 = SRCH.snapshot()")
+w = a.width
+for attempt in range(4):
+    d.js("SRCH.restore(window.__s1)")
+    res = d.js("(()=>SRCH.beam({width:%d, L:8, maxDepth:700}))()" % w)
+    print("1-3 rest width", w, {k: v for k, v in res.items() if k != 'log'}, flush=True)
+    if res.get("ok"): break
+    w *= 2
+assert res.get("ok"), "1-3 rest failed"
+full += res["log"]
+idle = d.js("SRCH.idleUntilPlay(5000)"); full += [0] * idle
+segs.append({"what": "1-3 flag", "frames": len(res["log"]), "idle": idle, "width": w, "state_after": d.js("SRCH.trace()")})
+print(segs[-1], flush=True)
+# C: 1-4
+d.js("Object.assign(SRCH.CFG, {goal: null, areaBase: null, avoidArea: null, warp: false, roof: null}); window.__s2 = SRCH.snapshot()")
+w = 60
+for attempt in range(4):
+    d.js("SRCH.restore(window.__s2)")
+    res = d.js("(()=>SRCH.beam({width:%d, L:8, maxDepth:700}))()" % w)
+    print("1-4 width", w, {k: v for k, v in res.items() if k != 'log'}, flush=True)
+    if res.get("ok"): break
+    w *= 2
+assert res.get("ok"), "1-4 failed"
+full += res["log"]
+idle = d.js("SRCH.idleUntilPlay(5000)"); full += [0] * idle
+segs.append({"what": "1-4", "frames": len(res["log"]), "idle": idle, "width": w, "state_after": d.js("SRCH.trace()")})
+print(segs[-1], flush=True)
+json.dump({"levels": ["1-1", "1-2", "1-3 (rides lift up)", "1-4"], "segments": segs, "log_rle": rle(full), "frames": len(full)}, open(a.out, "w"))
+d.close()

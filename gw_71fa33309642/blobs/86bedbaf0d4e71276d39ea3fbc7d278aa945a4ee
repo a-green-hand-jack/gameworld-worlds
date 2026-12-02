@@ -1,0 +1,86 @@
+{
+ "ceiling_row1": {
+  "area": {
+   "w": 208,
+   "pxWidth": 3328,
+   "camMax": 2848,
+   "wz": {
+    "unlockX": 162,
+    "ceilingY": 2,
+    "camMax": 192,
+    "triggerX": 192,
+    "textX": 178.75,
+    "textY": 5,
+    "pipes": [
+     {
+      "x": 178,
+      "y": 10,
+      "world": 4
+     },
+     {
+      "x": 182,
+      "y": 10,
+      "world": 3
+     },
+     {
+      "x": 186,
+      "y": 10,
+      "world": 2
+     }
+    ]
+   }
+  },
+  "warp_zone_shown_at_frame": 105,
+  "max_x": 3028,
+  "final": [
+   1499,
+   3028,
+   194,
+   2816,
+   "play",
+   "main"
+  ]
+ },
+ "high_above_screen": {
+  "area": {
+   "w": 208,
+   "pxWidth": 3328,
+   "camMax": 2848,
+   "wz": {
+    "unlockX": 162,
+    "ceilingY": 2,
+    "camMax": 192,
+    "triggerX": 192,
+    "textX": 178.75,
+    "textY": 5,
+    "pipes": [
+     {
+      "x": 178,
+      "y": 10,
+      "world": 4
+     },
+     {
+      "x": 182,
+      "y": 10,
+      "world": 3
+     },
+     {
+      "x": 186,
+      "y": 10,
+      "world": 2
+     }
+    ]
+   }
+  },
+  "warp_zone_shown_at_frame": 111,
+  "max_x": 3028,
+  "final": [
+   1499,
+   3028,
+   194,
+   2816,
+   "play",
+   "main"
+  ]
+ }
+}

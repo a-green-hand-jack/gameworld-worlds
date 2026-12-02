@@ -1,0 +1,9 @@
+"""Print the tile rows of a level area between two columns (from the build's src/levels/*.js): show_rows.py BUILD LEVEL AREA_INDEX c0 c1   (AREA_INDEX = 0,1,2.. in file order)"""
+import sys, re
+b, lv, ai, c0, c1 = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
+src = open('%s/src/levels/w%s.js' % (b, lv.replace('-', '_'))).read()
+blocks = re.findall(r'B\.fromRows\(\[(.*?)\]\)', src, re.S)
+rows = re.findall(r'"([^"]*)"', blocks[ai])
+print('      ' + ''.join(str((c // 10) % 10) if c % 10 == 0 else ' ' for c in range(c0, c1)))
+print('      ' + ''.join(str(c % 10) for c in range(c0, c1)))
+for i, r in enumerate(rows): print('%2d    %s' % (i, r[c0:c1]))

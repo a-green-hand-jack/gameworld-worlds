@@ -1,0 +1,38 @@
+"""Play a level with the reactive bot (deterministic stepping); save a GIF, trace.json and key screenshots."""
+import sys, os, json, io, argparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+from PIL import Image
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--build", required=True); ap.add_argument("--out", required=True)
+ap.add_argument("--max", type=int, default=9000); ap.add_argument("--gif-every", type=int, default=6)
+ap.add_argument("--cfg", default="{}"); ap.add_argument("--hash", default="")
+ap.add_argument("--tag", default="bot")
+a = ap.parse_args()
+os.makedirs(a.out, exist_ok=True)
+d = Drive(a.build, hash_=a.hash, scale=1)
+d.start_game()
+d.js("Object.assign(BOT.cfg, %s)" % a.cfg)
+frames, trace, last_state, shots = [], [], None, {}
+f = 0
+while f < a.max:
+    st = d.js("(() => { BOT.decide(); SMB.step(1); return SMB.game.state; })()")
+    f += 1
+    if f % a.gif_every == 0:
+        frames.append(Image.open(io.BytesIO(d.frame_png())).convert("P", palette=Image.ADAPTIVE))
+    if f % 60 == 0: trace.append(d.js("BOT.snap()"))
+    if st != last_state:
+        trace.append({"transition": [last_state, st], **d.js("BOT.snap()")})
+        d.shot(os.path.join(a.out, f"{a.tag}_state_{f:05d}_{st}.png"))
+        last_state = st
+    if st in ("clearscreen", "gameover") : 
+        d.step(120); break
+ev = d.events()
+json.dump({"frames": f, "trace": trace, "events": ev, "console": d.console, "errors": d.errors, "failed": d.failed},
+          open(os.path.join(a.out, f"{a.tag}_trace.json"), "w"), indent=1)
+if frames:
+    frames[0].save(os.path.join(a.out, f"{a.tag}.gif"), save_all=True, append_images=frames[1:], duration=int(1000 * a.gif_every / 60), loop=0, optimize=True)
+print("frames", f, "final", d.js("BOT.snap()"))
+print([ (e['type'], e['frame']) for e in ev][:80])
+d.close()

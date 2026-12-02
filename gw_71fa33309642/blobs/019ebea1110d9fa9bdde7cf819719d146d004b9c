@@ -1,0 +1,3 @@
+final {'fr': 5986, 'st': 'play', 'lv': '2-1', 'ar': 'main', 'x': 34, 'y': 194, 'sc': 21350, 'co': 9, 'li': 3, 't': 394, 'pw': 0, 'dead': False, 'i': 300}
+states [(1, 'play', '1-1', 'main', 3), (1238, 'flag', '1-1', 'main', 3), (1698, 'intro', '1-2', 'main', 3), (1848, 'play', '1-2', 'intro', 3), (1942, 'pipe', '1-2', 'intro', 3), (1974, 'play', '1-2', 'main', 3), (5503, 'pipe', '1-2', 'main', 3), (5535, 'intro', '2-1', 'main', 3), (150, 'play', '2-1', 'main', 3)]
+errors [] failed 0

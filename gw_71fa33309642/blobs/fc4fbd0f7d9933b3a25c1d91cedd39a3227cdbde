@@ -1,0 +1,16 @@
+"""Does a key press that goes down and up inside one logic frame register? (real keyboard events dispatched in one JS task, no frame between).
+usage: probe_subframe.py BUILD_DIR OUT_JSON"""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+d = Drive(sys.argv[1], scale=1); d.start_game(); d.step(30)
+r = {}
+y0 = d.state()['y']
+d.js("(()=>{window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyX',key:'x'})); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyX',key:'x'}));})()")
+d.step(5); s = d.state(); r['jump_tap_in_same_frame'] = {'moved_up': s['y'] < y0 - 1, 'y': s['y'], 'ground': s['ground']}
+d.step(60)
+d.js("(()=>{window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyX',key:'x'})); })()"); d.step(1)
+d.js("(()=>{window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyX',key:'x'})); })()"); d.step(5); s = d.state()
+r['jump_held_1_frame'] = {'moved_up': s['y'] < y0 - 1, 'y': s['y']}
+r['page_errors'] = d.errors
+json.dump(r, open(sys.argv[2], 'w'), indent=1); print(r); d.close()

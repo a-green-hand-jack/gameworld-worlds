@@ -1,0 +1,177 @@
+"""Seams of the World 1 + World 2 game (build-6+): 1-4 -> 2-1 hand-over by power, game over inside World 2 -> title -> new game, death/checkpoint respawn in 2-1..2-4,
+time up, hurry-up music in water/castle, pause, cleared screen (Enter skip), `#level=` values for World 2.   usage: probes_seams.py BUILD OUT_DIR   (ONLY=a,b to run a subset)
+`put`/`tp`, preset score/coins/lives/time and `killPlayer` calls are instrumentation (named per result); the game's own code runs the transitions."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w2common import W2, runner
+from smb_drive import Drive
+BUILD, OUT = sys.argv[1:3]
+os.makedirs(OUT, exist_ok=True)
+R = {}
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
+want, guard = runner(R, os.path.join(OUT, 'probes_seams%s.json' % (('_' + '_'.join(sorted(ONLY))) if ONLY else '')), ONLY)
+
+def fresh(level):
+    P = W2(BUILD, level, OUT); P.step(1); return P
+
+def seq_until(P, stop, maxf, every=1):
+    """state transitions seen while stepping until stop(state) or maxf frames"""
+    seq = []; n = 0
+    while n < maxf:
+        s = P.pl()
+        key = (s['st'], s['ar'])
+        if not seq or seq[-1][1:3] != key: seq.append((n, s['st'], s['ar'], s['li'], s['sc'], s['co']))
+        if stop(s): break
+        P.step(every); n += every
+    return seq
+
+@guard('carry')
+def _():
+    out = {'instrumented': "preset score 33300 / coins 7 / lives 4 and Mario's power, put() onto the 1-4 bridge right of the (removed) Bowser; then real Right (+A when stuck) to the axe; the transition 1-4 -> 2-1 is the game's own"}
+    for pw in (0, 1, 2):
+        P = fresh('1-4'); P.js("SMB.game.score=33300;SMB.game.coins=7;SMB.game.lives=4")
+        P.put(137 * 16, 10 * 16, clear=False, power=pw); P.js("SMB.game.enemies=SMB.game.enemies.filter(e=>e.type!=='bowser'&&e.type!=='flamegen')")
+        P.down_('right'); seen = []; lastx = -1; still = 0; shots = set()
+        for i in range(1200):
+            P.step(1); s = P.pl()
+            if s['st'] == 'play':
+                still = still + 1 if abs(s['x'] - lastx) < 0.05 else 0; lastx = s['x']
+                if still > 4 and s['g']: P.d.set('A', True)
+                elif s['g'] is False and s['vy'] > 0: P.d.set('A', False)
+            if not seen or seen[-1][1] != s['st'] or seen[-1][2] != P.js("SMB.game.levelId"): seen.append((i, s['st'], P.js("SMB.game.levelId"), s['li'], s['sc'], s['co'], s['pw']))
+            if s['st'] == 'intro' and P.js("SMB.game.levelId") == '2-1' and 'intro' not in shots: shots.add('intro'); P.shot('seam_carry_p%d_intro_2-1' % pw); out.setdefault('p%d' % pw, {})['intro_2-1'] = s
+            if s['st'] == 'play' and P.js("SMB.game.levelId") == '2-1':
+                P.up_('right'); P.d.set('A', False); P.step(30); P.shot('seam_carry_p%d_play_2-1' % pw)
+                out.setdefault('p%d' % pw, {})['play_2-1_after_30f'] = P.pl(); out['p%d' % pw]['game_power_field'] = P.js("SMB.game.power"); out['p%d' % pw]['top_hud_world'] = P.js("SMB.game.levelId"); break
+        out['p%d' % pw]['transitions(frame,state,level,lives,score,coins,power)'] = seen
+        out['p%d' % pw]['errors'] = P.errs(); P.close()
+    return out
+
+@guard('gameover_w2')
+def _():
+    out = {'instrumented': 'lives preset to 1, score to 1234, Mario put at x=300 then dropped below the screen (fall death); everything after is the game: dying -> GAME OVER -> title -> Enter'}
+    P = fresh('2-1'); P.js("SMB.game.lives=1;SMB.game.score=1234;SMB.game.coins=12")
+    P.put(300, 208); P.js("SMB.game.player.y=250"); f0 = P.frame()
+    seq = seq_until(P, lambda s: s['st'] == 'title', 1200, every=2)
+    out['transitions(frame,state,area,lives,score,coins)'] = seq
+    out['sounds'] = P.snd(f0, kinds=('play', 'playMusic', 'stopMusic'))[:12]
+    out['title_state'] = P.pl(); P.shot('seam_title_after_gameover_w2'); out['top_after_gameover'] = P.js("SMB.game.top")
+    P.d.tap('start', after=1); n = P.until("g.state==='play'", 800)
+    out['new_game_after_enter'] = {'frames_to_play': n, 'state': P.pl(), 'levelId': P.js("SMB.game.levelId"), 'top': P.js("SMB.game.top")}; P.shot('seam_new_game_after_w2_gameover')
+    out['errors'] = P.errs(); P.close()
+    P2 = fresh('2-1'); P2.js("SMB.game.lives=1;SMB.game.score=1234"); P2.put(300, 208); P2.js("SMB.game.player.y=250")
+    P2.until("g.state==='gameover'", 600); P2.step(20); P2.shot('seam_gameover_w2'); out['gameover_screen_state'] = P2.pl(); P2.close()
+    return out
+
+@guard('gameover_nohash')
+def _():
+    out = {'instrumented': "page opened WITHOUT #level; real Enter starts 1-1; then levelId set to 2-1 and showIntro() called (instrumented jump into World 2), lives preset to 1, score 1234, Mario dropped below the screen; the rest (dying, GAME OVER, title, Enter) is the game"}
+    d = Drive(BUILD, hash_='', scale=2); d.tap('start', after=1); d.step(5)
+    d.js("SMB.game.levelId='2-1'; SMB.game.lives=1; SMB.game.score=1234; SMB.game.showIntro()")
+    n = 0
+    while d.state()['state'] != 'play' and n < 600: d.step(5); n += 5
+    d.js("SMB.game.player.y=250"); seq = []; n = 0
+    while n < 1200:
+        s = d.state()
+        if not seq or seq[-1][1] != s['state']: seq.append((n, s['state'], s['level'], s['lives'], s['score']))
+        if s['state'] == 'title': break
+        d.step(2); n += 2
+    out['transitions(frame,state,level,lives,score)'] = seq
+    d.tap('start', after=1); m = 0
+    while d.state()['state'] != 'play' and m < 800: d.step(5); m += 5
+    out['after_enter'] = d.state(); out['top'] = d.js("SMB.game.top"); d.shot(os.path.join(OUT, 'seam_new_game_nohash_after_w2_gameover.png'))
+    out['errors'] = {'page_errors': list(d.errors), 'failed_requests': list(d.failed)}; d.close(); return out
+
+@guard('checkpoints')
+def _():
+    out = {'instrumented': "put/tp() past the checkpoint tile (2-1: 98, 2-2: 82 in 'main', 2-3: 114; 2-4 has none), then SMB.game.killPlayer(false); the respawn is the game's own (intro screen, then beginLevel)"}
+    for lvl, cp, area in (('2-1', 98, 'main'), ('2-2', 82, 'main'), ('2-3', 114, 'main'), ('2-4', None, 'main')):
+        P = fresh(lvl); r = {}
+        if area == 'main' and P.js("SMB.game.area.name") != 'main':
+            P.js("SMB.game.loadArea('%s','main',{x:3,drop:true}); SMB.game.state='play'" % lvl); P.step(2)
+        P.js("SMB.game.lives=6"); r['area_at_start'] = P.js("SMB.game.area.name")
+        # control: die before the checkpoint
+        P.tp(20 * 16 if lvl != '2-4' else 20 * 16, None, clear_enemies=True); P.js("SMB.game.player.invuln=0"); P.js("SMB.game.killPlayer(false)")
+        f0 = P.frame(); seq = seq_until(P, lambda s: s['st'] == 'play' and P.frame() > f0 + 5, 800, every=2)
+        r['die_before_checkpoint'] = {'respawn_x': P.pl()['x'], 'area': P.js("SMB.game.area.name"), 'lives': P.pl()['li'], 'time': P.pl()['t'], 'transitions': seq}
+        if cp:
+            if r['die_before_checkpoint']['area'] != 'main': P.js("SMB.game.loadArea('%s','main',{x:3,drop:true}); SMB.game.state='play'" % lvl); P.step(2)
+            P.tp((cp + 3) * 16, None, clear_enemies=True); P.step(3); r['checkpointReached_after_tp'] = P.js("SMB.game.checkpointReached")
+            P.js("SMB.game.player.invuln=0"); P.js("SMB.game.killPlayer(false)"); f0 = P.frame()
+            seq = seq_until(P, lambda s: s['st'] == 'play' and P.frame() > f0 + 5, 800, every=2); s = P.pl()
+            r['die_after_checkpoint'] = {'respawn_x': s['x'], 'respawn_tile': round(s['x'] / 16, 1), 'area': s['ar'], 'lives': s['li'], 'time': s['t'], 'transitions': seq}; P.shot('seam_checkpoint_%s' % lvl)
+            # second death at the same spot respawns again at the checkpoint
+            P.js("SMB.game.player.invuln=0"); P.js("SMB.game.killPlayer(false)"); f0 = P.frame()
+            seq = seq_until(P, lambda s: s['st'] == 'play' and P.frame() > f0 + 5, 800, every=2); s = P.pl()
+            r['die_again'] = {'respawn_tile': round(s['x'] / 16, 1), 'area': s['ar'], 'lives': s['li']}
+        r['errors'] = P.errs(); P.close(); out[lvl] = r
+    return out
+
+@guard('timeup')
+def _():
+    out = {'instrumented': 'game time preset to 3 (seconds) in 2-3; the rest is the game'}
+    P = fresh('2-3'); P.js("SMB.game.time=3"); f0 = P.frame()
+    seq = seq_until(P, lambda s: s['st'] == 'play' and P.frame() > f0 + 200, 2000, every=2)
+    out['transitions(frame,state,area,lives,score,coins)'] = seq; out['after'] = P.pl(); out['sounds'] = P.snd(f0, kinds=('play', 'playMusic', 'stopMusic', 'setFast'))[:14]
+    out['errors'] = P.errs(); P.close()
+    P2 = fresh('2-3'); P2.js("SMB.game.time=3"); P2.until("g.state==='timeup'", 1200); P2.step(5); P2.shot('seam_timeup_2-3'); P2.close()
+    return out
+
+@guard('hurry')
+def _():
+    out = {'instrumented': 'game time preset to 104 (just above the 100 s hurry-up threshold); sound calls read from SMB.Sound'}
+    for lvl, area in (('2-2', 'main'), ('2-4', 'main'), ('2-1', 'main')):
+        P = fresh(lvl)
+        if P.js("SMB.game.area.name") != area: P.js("SMB.game.loadArea('%s','%s',{x:3,drop:true}); SMB.game.state='play'; SMB.game.playAreaMusic()" % (lvl, area)); P.step(2)
+        P.js("SMB.game.time=104"); P.js("SMB.game.player.invuln=99999"); f0 = P.frame()
+        P.step(60 * 6)
+        out[lvl] = {'sounds': P.snd(f0), 'music_now': P.js("SMB.Sound.musicName"), 'time_now': P.pl()['t'], 'errors': P.errs()}; P.close()
+    return out
+
+@guard('hurry_realtime')
+def _():
+    import time
+    out = {'instrumented': "page in the normal real-time loop (no ?manual), real Enter to start; game time preset to 104 and invuln pinned, area entered with loadArea for 2-2; the music change is the game's own, read from SMB.Sound.musicName every 100 ms"}
+    for lvl in ('2-1', '2-2', '2-3', '2-4'):
+        d = Drive(BUILD, hash_='#level=' + lvl, scale=2, manual=False)
+        d.pg.keyboard.press('Enter', delay=80); d.pg.wait_for_function("SMB.game.state==='play'", timeout=12000)
+        if lvl == '2-2': d.js("SMB.game.loadArea('2-2','main',{x:3,drop:true}); SMB.game.state='play'; SMB.game.playAreaMusic()")
+        d.pg.wait_for_timeout(300); d.js("SMB.game.time=104; SMB.game.timeT=0; SMB.game.player.invuln=99999")
+        seq = []; t = time.time()
+        while time.time() - t < 12:
+            nm = d.js("[SMB.Sound.musicName, SMB.Sound.musicFast, SMB.game.time, SMB.game.state]")
+            if not seq or seq[-1][1:3] != nm[:2]: seq.append([round(time.time() - t, 1)] + nm)
+            d.pg.wait_for_timeout(100)
+        out[lvl] = {'music_sequence(t_s,name,fast,time,state)': seq, 'errors': list(d.errors), 'failed': list(d.failed)}; d.close()
+    return out
+
+@guard('pause_water')
+def _():
+    out = {'instrumented': "2-2 'main' entered with loadArea; Enter = pause/resume (real press)"}
+    P = fresh('2-2'); P.js("SMB.game.loadArea('2-2','main',{x:3,drop:true}); SMB.game.state='play'; SMB.game.playAreaMusic()"); P.step(60)
+    f0 = P.frame(); y0 = P.pl()['y']; P.d.tap('start', after=1); P.step(60); s1 = P.pl(); P.shot('seam_pause_water')
+    out['paused'] = {'g.paused': P.js("SMB.game.paused"), 'y_change': s1['y'] - y0, 'frame_advanced(60 steps)': P.frame() - f0}
+    P.d.tap('start', after=1); P.step(30); out['resumed'] = {'g.paused': P.js("SMB.game.paused"), 'state': P.pl()}
+    out['sounds'] = [x for x in P.d.sounds() if x['f'] >= f0 and x['k'] in ('play', 'pauseMusic', 'resumeMusic')]
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('clearscreen_enter')
+def _():
+    out = {'instrumented': "2-4: SMB.game.nextLevel() called (what the game calls after Toad's text) to reach the cleared screen; Enter presses are real"}
+    P = fresh('2-4'); P.js("SMB.game.score=99900;SMB.game.nextLevel()"); P.step(2); out['state'] = P.pl()['st']; P.shot('seam_clear_start')
+    P.d.tap('start', after=1); P.step(20); out['enter_at_+25f'] = P.pl()['st']
+    P.step(150); P.d.tap('start', after=1); P.step(5); out['enter_at_~+180f_timer'] = {'st': P.pl()['st'], 'timer': P.js("SMB.game.timer")}
+    P.step(30); P.d.tap('start', after=1); P.step(3); out['enter_at_~+215f'] = {'st': P.pl()['st'], 'timer': P.js("SMB.game.timer")}
+    out['title_score_top'] = P.js("SMB.game.top"); P.shot('seam_title_after_clear'); out['errors'] = P.errs(); P.close(); return out
+
+@guard('level_hash')
+def _():
+    out = {}
+    for h in ('2-1', '2-2', '2-3', '2-4', '3-1', '2-5', '2-9'):
+        d = Drive(BUILD, hash_='#level=' + h, scale=2)
+        d.start_game()
+        s = d.state(); out[h] = {'level': s['level'], 'area': s['area'], 'state': s['state'], 'lives': s['lives'], 'time': s['time']}; d.close()
+    return out
+
+json.dump(R, open(os.path.join(OUT, 'probes_seams%s.json' % (('_' + '_'.join(sorted(ONLY))) if ONLY else '')), 'w'), indent=1, default=str)
+print('done', list(R))

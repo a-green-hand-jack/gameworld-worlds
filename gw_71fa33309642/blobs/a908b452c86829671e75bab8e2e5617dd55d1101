@@ -1,0 +1,10 @@
+#!/bin/bash
+# usage: suite_campaign_w12.sh BUILD_DIR OUT_EVIDENCE_DIR CAMPAIGN_LOG  -- continuous game title -> World 1 -> World 2 -> title, replayed with real keys on the unmodified build
+B=$1; E=$2; C=$3; P=/hutian/.venv/bin/python3; cd /hutian/repo
+mkdir -p "$E/campaign_w12"
+run() { echo "[$(date +%T)] $*" ; "$@" > "$E/campaign_w12/_log_$RANDOM.txt" 2>&1 || echo "FAILED: $*"; }
+run $P tools/replay_log.py --build $B --log $C --out $E/campaign_w12/chromium_manual --tag cw12
+run $P tools/replay_log.py --build $B --log $C --out $E/campaign_w12/chromium_realtime --tag cw12rt --mode realtime &
+run env LD_LIBRARY_PATH=/hutian/.mamba/ffdeps/lib $P tools/replay_log.py --build $B --log $C --out $E/campaign_w12/firefox --tag cw12ff --browser firefox &
+wait
+echo "HUTIAN_WAKE: suite_campaign_w12 done"

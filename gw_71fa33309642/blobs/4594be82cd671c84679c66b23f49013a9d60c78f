@@ -1,0 +1,150 @@
+"""World 2-3 (bridges, flying Cheep-cheeps) probes (build-6+): start, what is on the level, flying-Cheep frenzy statistics, stomp, bridge gaps/pillars,
+checkpoint respawn, flagpole.   usage: probes_l23.py BUILD OUT_DIR   (ONLY=a,b to run a subset)
+Level start = the game's own `#level=2-3` shortcut; `put` is an instrumented teleport and `invuln` pinning is instrumentation (named in each result)."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w2common import W2, runner
+BUILD, OUT = sys.argv[1:3]
+os.makedirs(OUT, exist_ok=True)
+R = {}
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
+want, guard = runner(R, os.path.join(OUT, 'probes_l23%s.json' % (('_' + '_'.join(sorted(ONLY))) if ONLY else '')), ONLY)
+
+def fresh():
+    P = W2(BUILD, '2-3', OUT); P.step(1); return P
+
+@guard('start')
+def _():
+    P = fresh(); out = {'hud': P.pl(), 'music': P.js("SMB.Sound.musicName"), 'time_limit': P.js("SMB.game.time")}
+    out['enemies_at_start'] = P.js("SMB.game.enemies.map(e=>[e.type,Math.round(e.x),Math.round(e.y)])")
+    out['area_width_px'] = P.js("SMB.game.area.pxWidth")
+    out['frenzies'] = P.js("SMB.game.area.def.frenzies")
+    P.shot('l23_start')
+    P.hold(['right'], 90); P.shot('l23_start_90f_right')
+    out['after_90f_hold_right_without_jumping (falls into the 1-tile gap at col 7)'] = P.pl(); out['errors'] = P.errs(); P.close(); return out
+
+@guard('ground_enemies')
+def _():
+    """walk the whole level camera-wise (instrumented camera sweep) to list every enemy / item that ever exists; nothing but flying cheeps and one power block"""
+    P = fresh(); seen = {}
+    areaw = P.js("SMB.game.area.pxWidth")
+    for cam in range(0, areaw - 256 + 1, 64):
+        P.js("SMB.game.camX=%d" % cam); P.js("SMB.game.player.invuln=9999")
+        P.put(min(cam + 100, areaw - 40), 160, clear=False, cam=cam); P.step(2)
+        for e in P.js("SMB.game.enemies.map(e=>[e.constructor.name,e.type||''])"):
+            seen[e[0] + ':' + e[1]] = seen.get(e[0] + ':' + e[1], 0) + 1
+    out = {'instrumented': 'camera swept in 64 px steps with Mario teleported along (put, invuln pinned); lists distinct enemy classes ever alive', 'seen_enemy_classes': seen}
+    out['spawn_list_in_area'] = P.js("(SMB.game.area.enemyDefs||SMB.game.area.defs||[]).length")
+    out['area_keys'] = P.js("Object.keys(SMB.game.area)")
+    P.close(); return out
+
+@guard('frenzy')
+def _():
+    """Mario stands still on the first long bridge at col 40 for 1800 frames: when/where flying cheeps appear, how high they go, how many touch Mario (invuln pinned so he survives to count)."""
+    out = {'instrumented': 'put() Mario on the bridge at col 40, x pinned each frame is NOT done; only p.invuln=100 each frame so contacts are counted, not fatal'}
+    for label, move in (('standing_still', None),):
+        P = fresh(); P.put(40 * 16, 160, clear=True); f0 = P.frame(); log = {}; hits = 0; spawned = []
+        if move: P.down_(*move)
+        for i in range(1800):
+            P.js("SMB.game.player.invuln=100"); P.step(1)
+            if move and P.pl()['x'] > 190 * 16: P.put(40 * 16, 160, clear=False)
+            for e in P.js("SMB.game.enemies.filter(e=>e.constructor.name==='CheepFly').map(e=>[e.constructor.name+(e._pid||(e._pid=(window._pidc=(window._pidc||0)+1))),+e.x.toFixed(1),+e.y.toFixed(1),+e.vx.toFixed(2),+e.vy.toFixed(2),(e.x<SMB.game.player.x+SMB.game.player.w&&e.x+e.w>SMB.game.player.x&&e.y<SMB.game.player.y+SMB.game.player.h&&e.y+e.h>SMB.game.player.y)])"):
+                k = e[0]
+                if k not in log:
+                    log[k] = {'frame': i, 'spawn_x': e[1], 'vx': e[3], 'rel_x_to_mario': round(e[1] - P.pl()['x'], 1), 'min_y': e[2], 'overlap_mario_frames': 0}
+                    spawned.append(k)
+                log[k]['min_y'] = min(log[k]['min_y'], e[2])
+                if e[5]: log[k]['overlap_mario_frames'] += 1
+        P.up_('right', 'B')
+        v = list(log.values())
+        out[label] = {'frames': 1800, 'cheeps_spawned': len(v), 'spawned_per_30s_of_play': len(v),
+                      'cheeps_reaching_mario_box': sum(1 for x in v if x['overlap_mario_frames']),
+                      'highest_arc_y_px (bridge top at y=160, screen top y=0)': min((x['min_y'] for x in v), default=None),
+                      'direction_split(left,right)': [sum(1 for x in v if x['vx'] < 0), sum(1 for x in v if x['vx'] > 0)],
+                      'first_12': v[:12]}
+        P.shot('l23_frenzy_%s' % label); out['errors_' + label] = P.errs(); P.close()
+    return out
+
+@guard('flying_cheep_stomp')
+def _():
+    """Spawn one flying cheep from the game's own CheepFly class near Mario, wait for the arc to pass over Mario and drop Mario on top of it (put above the cheep, then real falling): stomp points, bounce."""
+    P = fresh(); P.put(40 * 16, 160, clear=True, power=0)
+    out = {'instrumented': 'CheepFly constructed with the game class (px,vx given) and pushed to game.enemies; Mario put above the cheep so the game\'s own stomp code runs'}
+    P.js("SMB.game.enemies.push(new SMB.World2.CheepFly(SMB.game,{px:%d,vx:0.5}))" % (40 * 16 + 30))
+    P.step(1)
+    # follow the cheep until it is on its way down at around y 100, then put Mario 24 px above it with a falling speed
+    for i in range(400):
+        e = P.js("(()=>{const c=SMB.game.enemies.find(e=>e.constructor.name==='CheepFly');return c?{x:c.x,y:c.y,vy:c.vy}:null})()")
+        if e is None: out['gone_after'] = i; break
+        if e['vy'] > 0.5 and e['y'] < 120: break
+        P.js("SMB.game.player.invuln=100"); P.step(1)
+    sc0 = P.pl()['sc']; snd0 = P.frame()
+    P.js("(()=>{const g=SMB.game,p=g.player,c=g.enemies.find(e=>e.constructor.name==='CheepFly'); p.x=c.x; p.y=c.y-p.h-14; p.vy=2; p.vx=0; p.onGround=false; p.invuln=0;})()")
+    for i in range(12):
+        P.step(1)
+        if P.pl()['sc'] != sc0: break
+    s = P.pl(); out['after_contact'] = s; out['score_gain'] = s['sc'] - sc0
+    out['cheep_state'] = P.js("SMB.game.enemies.filter(e=>e.constructor.name==='CheepFly').map(e=>({dying:e.dying,x:e.x,y:e.y}))")
+    out['sounds'] = P.snd(snd0, kinds=('play',))
+    out['mario_vy_after'] = s['vy']; P.close(); return out
+
+@guard('gaps')
+def _():
+    """list every gap in the bridge deck (row 10 and the raised/lower variants) with its width, then run-jump the first and the widest gap with Right+B held and A pressed N px before the edge: how much timing margin a player has."""
+    P = fresh(); out = {'instrumented': 'level read only for the gap list; the jumps use put() at the run-up start, then real Right+B and A presses'}
+    gaps = P.js("""(()=>{const a=SMB.game.area, W=a.w, res=[]; let top=null;
+      const topRow=(c)=>{for(let r=2;r<15;r++) if(a.solid(c,r)) return r; return null;};
+      let c=0; while(c<W){ const t=topRow(c); if(t===null){ let s=c; while(c<W && topRow(c)===null) c++; res.push([s,c-s]); } else c++; }
+      return res;})()""")
+    out['pits_cols_(start_col,width_tiles)'] = gaps; out['pit_count'] = len(gaps); out['max_pit_width_tiles'] = max((g[1] for g in gaps), default=0)
+    out['floor_gaps_between_deck_tops_(col of row-10 top missing)'] = P.js("""(()=>{const a=SMB.game.area,res=[]; let c=0; while(c<a.w){ if(!a.solid(c,10) && !a.solid(c,9) && !a.solid(c,11)){ let s=c; while(c<a.w && !a.solid(c,10) && !a.solid(c,9) && !a.solid(c,11)) c++; res.push([s,c-s]); } else c++; } return res;})()""")
+    P.close()
+    wide = max(gaps, key=lambda g: g[1]) if gaps else None
+    for label, g in (('first_gap', gaps[0] if gaps else None), ('widest_gap', wide)):
+        if not g: continue
+        col, wd = g; edge = col * 16  # left edge of the pit in px (Mario's feet leave the deck here)
+        res = []
+        for lead in range(0, 31, 3):
+            P = fresh(); row = 10
+            # find the deck top row left of the pit
+            deck = P.js("(()=>{const a=SMB.game.area; for(let r=2;r<15;r++) if(a.solid(%d,r)) return r; return null;})()" % (col - 1))
+            P.put(edge - 7 * 16, deck * 16, clear=True); P.down_('right', 'B'); jumped = False; r = {'lead_px': lead}
+            for i in range(240):
+                s = P.pl()
+                if not jumped and s['x'] + 12 >= edge - lead: P.d.set('A', True); jumped = True; r['jump_x'] = s['x']; r['run_vx'] = s['vx']
+                P.step(1); s = P.pl()
+                if jumped and i > 8 and s['g']: break
+                if s['y'] > 230: break
+            P.up_('right', 'B', 'A'); s = P.pl(); r['landed_x'] = s['x']; r['ok'] = (s['y'] < 230 and s['x'] > edge + wd * 16); res.append(r); P.close()
+        out[label] = {'pit_start_col': col, 'width_tiles': wd, 'deck_row': deck, 'results': res, 'ok_leads_px': [x['lead_px'] for x in res if x['ok']]}
+    return out
+
+@guard('checkpoint')
+def _():
+    """die after the checkpoint (col 114): respawn point; die before it: respawn at the start. Death by falling into the pit (instrumented: put in the gap)."""
+    out = {'instrumented': 'put() Mario past/before the checkpoint on the ground, then put him into a pit to die; respawn read from the game'}
+    for label, x in (('after_cp_x=120', 120 * 16), ('before_cp_x=100', 100 * 16)):
+        P = fresh(); P.put(x, 160, clear=True); P.step(5)
+        P.js("SMB.game.player.y=250"); li0 = P.pl()['li']
+        n = P.until("g.state==='play' && !p.dead && g.frame>0 && g.player.y<200 && g.player.control", 600)
+        s = P.pl()
+        out[label] = {'lives_before': li0, 'after_respawn': s, 'respawn_x_tile': round(s['x'] / 16, 1), 'frames': n, 'music': P.js("SMB.Sound.musicName")}
+        P.close()
+    return out
+
+@guard('flag')
+def _():
+    """reach the flagpole: slide, castle, course clear, next level 2-4"""
+    P = fresh(); P.put(222 * 16, 160, clear=True, power=0); f0 = P.frame(); P.down_('right')
+    trace = []
+    for i in range(1500):
+        P.step(1); s = P.pl()
+        if i % 60 == 0: trace.append((i, s['x'], s['y'], s['st'], s['lv'] if 'lv' in s else '', s['sc']))
+        if s['st'] == 'flag' and 'shot_flag' not in locals(): P.shot('l23_flag'); shot_flag = 1
+        if s['ar'] != 'main' or P.P("g.levelId") != '2-3': break
+    P.up_('right'); out = {'instrumented': 'put() Mario at col 222 on the ground, then hold Right', 'trace_every_60f(i,x,y,state,_,score)': trace, 'final': P.pl(), 'level': P.P("g.levelId"),
+        'events': [e for e in P.d.events() if e['frame'] >= f0][:25], 'sounds': P.snd(f0, kinds=('play', 'playMusic', 'stopMusic'))[:15]}
+    out['errors'] = P.errs(); P.close(); return out
+
+json.dump(R, open(os.path.join(OUT, 'probes_l23%s.json' % (('_' + '_'.join(sorted(ONLY))) if ONLY else '')), 'w'), indent=1, default=str)
+print('done', list(R))

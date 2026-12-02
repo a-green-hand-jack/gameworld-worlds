@@ -1,0 +1,7 @@
+#!/bin/bash
+# usage: suite_layout.sh BUILD_DIR(w1) OUT_DIR -- every area of World 1 stitched into one picture each (compare with another build's via compare_pano.py)
+B=$1; E=$2; P=/hutian/.venv/bin/python3; cd /hutian/repo; mkdir -p "$E"
+for a in "1-1 main" "1-1 coinroom" "1-2 intro" "1-2 main" "1-2 coinroom" "1-2 exit" "1-3 main" "1-4 main"; do
+  echo "[$(date +%T)] panorama_level $a"; $P tools/panorama_level.py $B $E $a > "$E/_log_panorama_${a// /_}.txt" 2>&1 || echo "FAILED: $a"
+done
+echo "HUTIAN_WAKE: suite_layout done"

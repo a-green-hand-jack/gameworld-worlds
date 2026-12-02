@@ -1,0 +1,3094 @@
+{
+ "start": {
+  "hud_state": {
+   "x": 34,
+   "y": 194,
+   "vx": 0,
+   "vy": 0,
+   "g": true,
+   "pw": 0,
+   "vine": false,
+   "st": "play",
+   "ar": "main",
+   "t": 400,
+   "co": 0,
+   "sc": 0,
+   "li": 3,
+   "dead": false,
+   "cam": 0
+  },
+  "music": "overworld",
+  "time": 400,
+  "enemies_near": [],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "vine_small": {
+  "instrumented": "put() twice (to the ?-block at col 82 and col 80 of row 9); all other inputs real",
+  "power": 0,
+  "script": {
+   "bump": [
+    {
+     "type": "bump",
+     "frame": 166,
+     "tx": 83,
+     "ty": 5,
+     "tile": 2
+    }
+   ],
+   "sounds_from_bump": [
+    [
+     157,
+     "play",
+     [
+      "jump_small"
+     ]
+    ],
+    [
+     166,
+     "play",
+     [
+      "bump"
+     ]
+    ],
+    [
+     166,
+     "play",
+     [
+      "vine"
+     ]
+    ],
+    [
+     420,
+     "play",
+     [
+      "jump_small"
+     ]
+    ]
+   ],
+   "vine_top_every_24f": [
+    64.5,
+    52.5,
+    40.5,
+    28.5,
+    16.5,
+    4.5,
+    -7.5,
+    -19.5,
+    -31.5,
+    -32
+   ],
+   "hop_traj": [
+    [
+     1284.07,
+     126,
+     false
+    ],
+    [
+     1284.74,
+     111.25,
+     false
+    ],
+    [
+     1286,
+     98.5,
+     false
+    ],
+    [
+     1284,
+     87.75,
+     false
+    ],
+    [
+     1284,
+     79,
+     false
+    ],
+    [
+     1284,
+     72.25,
+     false
+    ],
+    [
+     1284,
+     67.5,
+     false
+    ],
+    [
+     1284.11,
+     64.75,
+     false
+    ],
+    [
+     1284.78,
+     64,
+     false
+    ],
+    [
+     1286.04,
+     66,
+     true
+    ],
+    [
+     1287.9,
+     66,
+     true
+    ],
+    [
+     1290.35,
+     66,
+     true
+    ]
+   ],
+   "after_hop": {
+    "x": 1291.05,
+    "y": 66,
+    "vx": 0.705,
+    "vy": 0,
+    "g": true,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 387,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 1227
+   }
+  },
+  "grab": {
+   "frames_after_up": 1,
+   "pl": {
+    "x": 1322.15,
+    "y": 66,
+    "vx": 0,
+    "vy": 0,
+    "g": false,
+    "pw": 0,
+    "vine": true,
+    "st": "play",
+    "ar": "main",
+    "t": 386,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 1227
+   },
+   "events": [
+    {
+     "type": "vine",
+     "frame": 491,
+     "x": 1322
+    }
+   ]
+  },
+  "climb": {
+   "frames_to_area_change": 65,
+   "sampled_y": [
+    [
+     20,
+     48.5
+    ],
+    [
+     40,
+     31
+    ],
+    [
+     60,
+     13.5
+    ]
+   ],
+   "state": "vineentry"
+  },
+  "entry": {
+   "frames_vineentry": 71,
+   "pl": {
+    "x": 80,
+    "y": 177.88,
+    "vx": 0,
+    "vy": 0,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "cloud",
+    "t": 384,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 0
+   },
+   "music": "overworld",
+   "time": 384,
+   "events": [
+    {
+     "type": "vine",
+     "frame": 491,
+     "x": 1322
+    },
+    {
+     "type": "vineexit",
+     "frame": 556,
+     "to": "cloud"
+    },
+    {
+     "type": "start",
+     "frame": 627,
+     "level": "2-1",
+     "area": "cloud"
+    }
+   ],
+   "sounds": [
+    [
+     556,
+     "stopMusic",
+     []
+    ],
+    [
+     627,
+     "playMusic",
+     [
+      "cloud"
+     ]
+    ],
+    [
+     627,
+     "stopMusic",
+     []
+    ]
+   ]
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "vine_bigfire": {
+  "big": {
+   "instrumented": "put() to the ?-blocks, power set by put",
+   "power": 1,
+   "script": {
+    "bump": [
+     {
+      "type": "bump",
+      "frame": 162,
+      "tx": 83,
+      "ty": 5,
+      "tile": 2
+     }
+    ],
+    "sounds_from_bump": [
+     [
+      157,
+      "play",
+      [
+       "jump_big"
+      ]
+     ],
+     [
+      162,
+      "play",
+      [
+       "bump"
+      ]
+     ],
+     [
+      162,
+      "play",
+      [
+       "vine"
+      ]
+     ],
+     [
+      420,
+      "play",
+      [
+       "jump_big"
+      ]
+     ]
+    ],
+    "vine_top_every_24f": [
+     62.5,
+     50.5,
+     38.5,
+     26.5,
+     14.5,
+     2.5,
+     -9.5,
+     -21.5,
+     -32,
+     -32
+    ],
+    "hop_traj": [
+     [
+      1284.07,
+      113,
+      false
+     ],
+     [
+      1284.74,
+      98.25,
+      false
+     ],
+     [
+      1284,
+      85.5,
+      false
+     ],
+     [
+      1284,
+      74.75,
+      false
+     ],
+     [
+      1284,
+      66,
+      false
+     ],
+     [
+      1284,
+      59.25,
+      false
+     ],
+     [
+      1284,
+      54.5,
+      false
+     ],
+     [
+      1284.11,
+      51.75,
+      false
+     ],
+     [
+      1284.78,
+      51,
+      false
+     ],
+     [
+      1286.04,
+      53,
+      true
+     ],
+     [
+      1287.9,
+      53,
+      true
+     ],
+     [
+      1290.35,
+      53,
+      true
+     ]
+    ],
+    "after_hop": {
+     "x": 1291.05,
+     "y": 53,
+     "vx": 0.705,
+     "vy": 0,
+     "g": true,
+     "pw": 1,
+     "vine": false,
+     "st": "play",
+     "ar": "main",
+     "t": 387,
+     "co": 0,
+     "sc": 0,
+     "li": 3,
+     "dead": false,
+     "cam": 1227
+    }
+   },
+   "brick_state": {
+    "t83_5": null,
+    "solid83_5": true,
+    "solid82_5": true,
+    "solid84_5": true
+   },
+   "grabbed": true,
+   "size_on_vine": [
+    12,
+    27,
+    1,
+    false
+   ],
+   "arrived": {
+    "climb_frames": 65,
+    "entry_frames": 86,
+    "pl": {
+     "x": 80,
+     "y": 164.75,
+     "vx": 0,
+     "vy": 0,
+     "g": false,
+     "pw": 1,
+     "vine": false,
+     "st": "play",
+     "ar": "cloud",
+     "t": 384,
+     "co": 0,
+     "sc": 0,
+     "li": 3,
+     "dead": false,
+     "cam": 0
+    },
+    "size": [
+     12,
+     27,
+     1
+    ]
+   },
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  },
+  "fire": {
+   "instrumented": "put() to the ?-blocks, power set by put",
+   "power": 2,
+   "script": {
+    "bump": [
+     {
+      "type": "bump",
+      "frame": 162,
+      "tx": 83,
+      "ty": 5,
+      "tile": 2
+     }
+    ],
+    "sounds_from_bump": [
+     [
+      157,
+      "play",
+      [
+       "jump_big"
+      ]
+     ],
+     [
+      162,
+      "play",
+      [
+       "bump"
+      ]
+     ],
+     [
+      162,
+      "play",
+      [
+       "vine"
+      ]
+     ],
+     [
+      420,
+      "play",
+      [
+       "jump_big"
+      ]
+     ]
+    ],
+    "vine_top_every_24f": [
+     62.5,
+     50.5,
+     38.5,
+     26.5,
+     14.5,
+     2.5,
+     -9.5,
+     -21.5,
+     -32,
+     -32
+    ],
+    "hop_traj": [
+     [
+      1284.07,
+      113,
+      false
+     ],
+     [
+      1284.74,
+      98.25,
+      false
+     ],
+     [
+      1284,
+      85.5,
+      false
+     ],
+     [
+      1284,
+      74.75,
+      false
+     ],
+     [
+      1284,
+      66,
+      false
+     ],
+     [
+      1284,
+      59.25,
+      false
+     ],
+     [
+      1284,
+      54.5,
+      false
+     ],
+     [
+      1284.11,
+      51.75,
+      false
+     ],
+     [
+      1284.78,
+      51,
+      false
+     ],
+     [
+      1286.04,
+      53,
+      true
+     ],
+     [
+      1287.9,
+      53,
+      true
+     ],
+     [
+      1290.35,
+      53,
+      true
+     ]
+    ],
+    "after_hop": {
+     "x": 1291.05,
+     "y": 53,
+     "vx": 0.705,
+     "vy": 0,
+     "g": true,
+     "pw": 2,
+     "vine": false,
+     "st": "play",
+     "ar": "main",
+     "t": 387,
+     "co": 0,
+     "sc": 0,
+     "li": 3,
+     "dead": false,
+     "cam": 1227
+    }
+   },
+   "brick_state": {
+    "t83_5": null,
+    "solid83_5": true,
+    "solid82_5": true,
+    "solid84_5": true
+   },
+   "grabbed": true,
+   "size_on_vine": [
+    12,
+    27,
+    2,
+    false
+   ],
+   "arrived": {
+    "climb_frames": 65,
+    "entry_frames": 86,
+    "pl": {
+     "x": 80,
+     "y": 164.75,
+     "vx": 0,
+     "vy": 0,
+     "g": false,
+     "pw": 2,
+     "vine": false,
+     "st": "play",
+     "ar": "cloud",
+     "t": 384,
+     "co": 0,
+     "sc": 0,
+     "li": 3,
+     "dead": false,
+     "cam": 0
+    },
+    "size": [
+     12,
+     27,
+     2
+    ]
+   },
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  }
+ },
+ "vine_edges": {
+  "instrumented": "put() as in vine_small; the vine is grown by bumping the brick",
+  "on_vine_climbed_40f": {
+   "x": 1321,
+   "y": 31,
+   "vx": 0,
+   "vy": -0.875,
+   "g": false,
+   "pw": 0,
+   "vine": true,
+   "st": "play",
+   "ar": "main",
+   "t": 385,
+   "co": 0,
+   "sc": 0,
+   "li": 3,
+   "dead": false,
+   "cam": 1227
+  },
+  "after_let_go": {
+   "x": 1320.21,
+   "y": 31.44,
+   "vx": -0.787,
+   "vy": 0.438,
+   "g": false,
+   "pw": 0,
+   "vine": false,
+   "st": "play",
+   "ar": "main",
+   "t": 385,
+   "co": 0,
+   "sc": 0,
+   "li": 3,
+   "dead": false,
+   "cam": 1227
+  },
+  "regrab_4f_later": false,
+  "regrab_34f_later": {
+   "vine": false,
+   "pl": {
+    "x": 1305.05,
+    "y": 66,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 383,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 1227
+   }
+  },
+  "climb_down": {
+   "grabbed": true,
+   "frames_until_off_vine": 21,
+   "pl": {
+    "x": 1321,
+    "y": 66,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 381,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 1233
+   }
+  },
+  "second_bump": {
+   "vines": 1,
+   "items": 0,
+   "bump_events": [
+    {
+     "type": "bump",
+     "frame": 639,
+     "tx": 83,
+     "ty": 5,
+     "tile": 4
+    }
+   ]
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "cloud": {
+  "instrumented": "arrival = vine_small script (2 teleports); then only real presses",
+  "layout": {
+   "pxWidth": 1536,
+   "row13_solid": "111101111111111111111111111111111111111111111111111111111111110000000000000000000000000000000000",
+   "lifts": [
+    [
+     "right",
+     256,
+     160,
+     48,
+     "lift_cloud"
+    ]
+   ]
+  },
+  "walk": {
+   "frames_in_cloud": 395,
+   "final": {
+    "x": 2562,
+    "y": -14,
+    "vx": 0,
+    "vy": 0,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 367,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 2482
+   },
+   "track": [
+    [
+     30,
+     101.54,
+     194,
+     0
+    ],
+    [
+     90,
+     245.74,
+     194,
+     0
+    ],
+    [
+     150,
+     399.49,
+     194,
+     0
+    ],
+    [
+     210,
+     553.24,
+     194,
+     0
+    ],
+    [
+     270,
+     706.99,
+     194,
+     0
+    ],
+    [
+     330,
+     860.74,
+     194,
+     0
+    ],
+    [
+     390,
+     1014.49,
+     217.75,
+     0
+    ]
+   ]
+  },
+  "events": [
+   {
+    "type": "fallto",
+    "frame": 1022,
+    "to": "main",
+    "x": 160
+   }
+  ],
+  "coins_gained": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "after": {
+   "pl": {
+    "x": 2562,
+    "y": 167.19,
+    "vx": 0,
+    "vy": 1.25,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 365,
+    "co": 0,
+    "sc": 100,
+    "li": 3,
+    "dead": false,
+    "cam": 2482
+   },
+   "music": "overworld",
+   "sounds": [
+    [
+     627,
+     "playMusic",
+     [
+      "cloud"
+     ]
+    ],
+    [
+     627,
+     "stopMusic",
+     []
+    ],
+    [
+     1022,
+     "playMusic",
+     [
+      "overworld"
+     ]
+    ],
+    [
+     1022,
+     "stopMusic",
+     []
+    ],
+    [
+     1070,
+     "play",
+     [
+      "stomp"
+     ]
+    ]
+   ]
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "cloud_lift": {
+  "instrumented": "arrival = vine_small script (2 teleports); then a put() onto the cloud lift",
+  "lift_start": {
+   "kind": "right",
+   "x": 256,
+   "y": 160,
+   "w": 48
+  },
+  "lift_after_60f_unridden": {
+   "x": 256,
+   "y": 160
+  },
+  "ride_still": {
+   "riding_at_start": true,
+   "frames": 900,
+   "track": [
+    [
+     60,
+     332,
+     146,
+     true
+    ],
+    [
+     120,
+     392,
+     146,
+     true
+    ],
+    [
+     180,
+     452,
+     146,
+     true
+    ],
+    [
+     240,
+     512,
+     146,
+     true
+    ],
+    [
+     300,
+     572,
+     146,
+     true
+    ],
+    [
+     360,
+     632,
+     146,
+     true
+    ],
+    [
+     420,
+     692,
+     146,
+     true
+    ],
+    [
+     480,
+     752,
+     146,
+     true
+    ],
+    [
+     540,
+     812,
+     146,
+     true
+    ],
+    [
+     600,
+     872,
+     146,
+     true
+    ],
+    [
+     660,
+     932,
+     146,
+     true
+    ],
+    [
+     720,
+     992,
+     146,
+     true
+    ],
+    [
+     780,
+     1052,
+     146,
+     true
+    ],
+    [
+     840,
+     1112,
+     146,
+     true
+    ],
+    [
+     900,
+     1172,
+     146,
+     true
+    ]
+   ],
+   "final": {
+    "x": 1172,
+    "y": 146,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "cloud",
+    "t": 343,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 1057
+   },
+   "lift_final": {
+    "x": 1160,
+    "y": 160
+   }
+  },
+  "events": [],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "spring": {
+  "instrumented": "put() Mario in the air above the spring (feet 40 px above it), enemies of the level removed; A pressed with real Input; spring at col 188, wall (2 tiles wide, rows 3-12) at cols 190-191",
+  "spring": [
+   {
+    "x": 3008,
+    "base": 176,
+    "y": 176,
+    "ctrl": 0
+   }
+  ],
+  "wall_top_px": 48,
+  "modes": {
+   "drop_no_A": {
+    "events": [
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ]
+    ],
+    "peak_feet_y": 123.5,
+    "rise_above_spring_top_px": 52.5,
+    "clears_wall_top": false,
+    "first_24f_(i,feet,vy,ctrl)": [
+     [
+      0,
+      184,
+      0,
+      1
+     ],
+     [
+      2,
+      192,
+      0,
+      2
+     ],
+     [
+      4,
+      192,
+      0,
+      2
+     ],
+     [
+      6,
+      184,
+      0,
+      3
+     ],
+     [
+      8,
+      184,
+      0,
+      3
+     ],
+     [
+      10,
+      176,
+      -7,
+      0
+     ],
+     [
+      12,
+      163.3,
+      -6.12,
+      0
+     ],
+     [
+      14,
+      152.4,
+      -5.25,
+      0
+     ],
+     [
+      16,
+      143.2,
+      -4.38,
+      0
+     ],
+     [
+      18,
+      135.8,
+      -3.5,
+      0
+     ],
+     [
+      20,
+      130.1,
+      -2.62,
+      0
+     ],
+     [
+      22,
+      126.1,
+      -1.75,
+      0
+     ]
+    ]
+   },
+   "A_pressed_at_squeeze_frame_2": {
+    "events": [
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -12
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ]
+    ],
+    "peak_feet_y": 17.4,
+    "rise_above_spring_top_px": 158.6,
+    "clears_wall_top": true,
+    "first_24f_(i,feet,vy,ctrl)": [
+     [
+      0,
+      184,
+      0,
+      1
+     ],
+     [
+      2,
+      192,
+      0,
+      2
+     ],
+     [
+      4,
+      192,
+      0,
+      2
+     ],
+     [
+      6,
+      184,
+      0,
+      3
+     ],
+     [
+      8,
+      184,
+      0,
+      3
+     ],
+     [
+      10,
+      176,
+      -12,
+      0
+     ],
+     [
+      12,
+      153.3,
+      -11.12,
+      0
+     ],
+     [
+      14,
+      132.4,
+      -10.25,
+      0
+     ],
+     [
+      16,
+      113.2,
+      -9.38,
+      0
+     ],
+     [
+      18,
+      95.8,
+      -8.5,
+      0
+     ],
+     [
+      20,
+      80.1,
+      -7.62,
+      0
+     ],
+     [
+      22,
+      66.1,
+      -6.75,
+      0
+     ]
+    ]
+   },
+   "A_pressed_at_squeeze_frame_5": {
+    "events": [
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -12
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ]
+    ],
+    "peak_feet_y": 17.4,
+    "rise_above_spring_top_px": 158.6,
+    "clears_wall_top": true,
+    "first_24f_(i,feet,vy,ctrl)": [
+     [
+      0,
+      184,
+      0,
+      1
+     ],
+     [
+      2,
+      192,
+      0,
+      2
+     ],
+     [
+      4,
+      192,
+      0,
+      2
+     ],
+     [
+      6,
+      184,
+      0,
+      3
+     ],
+     [
+      8,
+      184,
+      0,
+      3
+     ],
+     [
+      10,
+      176,
+      -12,
+      0
+     ],
+     [
+      12,
+      153.3,
+      -11.12,
+      0
+     ],
+     [
+      14,
+      132.4,
+      -10.25,
+      0
+     ],
+     [
+      16,
+      113.2,
+      -9.38,
+      0
+     ],
+     [
+      18,
+      95.8,
+      -8.5,
+      0
+     ],
+     [
+      20,
+      80.1,
+      -7.62,
+      0
+     ],
+     [
+      22,
+      66.1,
+      -6.75,
+      0
+     ]
+    ]
+   },
+   "A_pressed_at_squeeze_frame_9": {
+    "events": [
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -12
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ]
+    ],
+    "peak_feet_y": 17.4,
+    "rise_above_spring_top_px": 158.6,
+    "clears_wall_top": true,
+    "first_24f_(i,feet,vy,ctrl)": [
+     [
+      0,
+      184,
+      0,
+      1
+     ],
+     [
+      2,
+      192,
+      0,
+      2
+     ],
+     [
+      4,
+      192,
+      0,
+      2
+     ],
+     [
+      6,
+      184,
+      0,
+      3
+     ],
+     [
+      8,
+      184,
+      0,
+      3
+     ],
+     [
+      10,
+      176,
+      -12,
+      0
+     ],
+     [
+      12,
+      153.3,
+      -11.12,
+      0
+     ],
+     [
+      14,
+      132.4,
+      -10.25,
+      0
+     ],
+     [
+      16,
+      113.2,
+      -9.38,
+      0
+     ],
+     [
+      18,
+      95.8,
+      -8.5,
+      0
+     ],
+     [
+      20,
+      80.1,
+      -7.62,
+      0
+     ],
+     [
+      22,
+      66.1,
+      -6.75,
+      0
+     ]
+    ]
+   },
+   "A_pressed_at_frame_0_1": {
+    "events": [
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ]
+    ],
+    "peak_feet_y": 123.5,
+    "rise_above_spring_top_px": 52.5,
+    "clears_wall_top": false,
+    "first_24f_(i,feet,vy,ctrl)": [
+     [
+      0,
+      184,
+      0,
+      1
+     ],
+     [
+      2,
+      192,
+      0,
+      2
+     ],
+     [
+      4,
+      192,
+      0,
+      2
+     ],
+     [
+      6,
+      184,
+      0,
+      3
+     ],
+     [
+      8,
+      184,
+      0,
+      3
+     ],
+     [
+      10,
+      176,
+      -7,
+      0
+     ],
+     [
+      12,
+      163.3,
+      -6.12,
+      0
+     ],
+     [
+      14,
+      152.4,
+      -5.25,
+      0
+     ],
+     [
+      16,
+      143.2,
+      -4.38,
+      0
+     ],
+     [
+      18,
+      135.8,
+      -3.5,
+      0
+     ],
+     [
+      20,
+      130.1,
+      -2.62,
+      0
+     ],
+     [
+      22,
+      126.1,
+      -1.75,
+      0
+     ]
+    ]
+   },
+   "A_held_before_landing": {
+    "events": [
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ]
+    ],
+    "peak_feet_y": 123.5,
+    "rise_above_spring_top_px": 52.5,
+    "clears_wall_top": false,
+    "first_24f_(i,feet,vy,ctrl)": [
+     [
+      0,
+      184,
+      0,
+      1
+     ],
+     [
+      2,
+      192,
+      0,
+      2
+     ],
+     [
+      4,
+      192,
+      0,
+      2
+     ],
+     [
+      6,
+      184,
+      0,
+      3
+     ],
+     [
+      8,
+      184,
+      0,
+      3
+     ],
+     [
+      10,
+      176,
+      -7,
+      0
+     ],
+     [
+      12,
+      163.3,
+      -6.12,
+      0
+     ],
+     [
+      14,
+      152.4,
+      -5.25,
+      0
+     ],
+     [
+      16,
+      143.2,
+      -4.38,
+      0
+     ],
+     [
+      18,
+      135.8,
+      -3.5,
+      0
+     ],
+     [
+      20,
+      130.1,
+      -2.62,
+      0
+     ],
+     [
+      22,
+      126.1,
+      -1.75,
+      0
+     ]
+    ]
+   },
+   "big_A_pressed_at_5": {
+    "events": [
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -12
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ],
+     [
+      "spring",
+      null
+     ],
+     [
+      "springjump",
+      -7
+     ]
+    ],
+    "peak_feet_y": 17.4,
+    "rise_above_spring_top_px": 158.6,
+    "clears_wall_top": true,
+    "first_24f_(i,feet,vy,ctrl)": [
+     [
+      0,
+      184,
+      0,
+      1
+     ],
+     [
+      2,
+      192,
+      0,
+      2
+     ],
+     [
+      4,
+      192,
+      0,
+      2
+     ],
+     [
+      6,
+      184,
+      0,
+      3
+     ],
+     [
+      8,
+      184,
+      0,
+      3
+     ],
+     [
+      10,
+      176,
+      -12,
+      0
+     ],
+     [
+      12,
+      153.3,
+      -11.12,
+      0
+     ],
+     [
+      14,
+      132.4,
+      -10.25,
+      0
+     ],
+     [
+      16,
+      113.2,
+      -9.38,
+      0
+     ],
+     [
+      18,
+      95.8,
+      -8.5,
+      0
+     ],
+     [
+      20,
+      80.1,
+      -7.62,
+      0
+     ],
+     [
+      22,
+      66.1,
+      -6.75,
+      0
+     ]
+    ]
+   }
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "spring_shots": {
+  "frames": 16,
+  "ctrl": 0
+ },
+ "parakoopa": {
+  "instrumented": "put() 150 px left of the Paratroopa at col 151 with enemies cleared; stomps by real presses",
+  "spawned": [
+   {
+    "t": "parakoopa",
+    "x": 2415.5,
+    "y": 178.14,
+    "wings": true,
+    "vy": -3.8400000000000003,
+    "vx": -0.5
+   }
+  ],
+  "trace_every_4f": [
+   [
+    0,
+    [
+     [
+      2415,
+      174.5,
+      1
+     ]
+    ]
+   ],
+   [
+    4,
+    [
+     [
+      2413,
+      161.6,
+      1
+     ]
+    ]
+   ],
+   [
+    8,
+    [
+     [
+      2411,
+      151.7,
+      1
+     ]
+    ]
+   ],
+   [
+    12,
+    [
+     [
+      2409,
+      144.6,
+      1
+     ]
+    ]
+   ],
+   [
+    16,
+    [
+     [
+      2407,
+      140.4,
+      1
+     ]
+    ]
+   ],
+   [
+    20,
+    [
+     [
+      2405,
+      139.1,
+      1
+     ]
+    ]
+   ],
+   [
+    24,
+    [
+     [
+      2403,
+      140.6,
+      1
+     ]
+    ]
+   ],
+   [
+    28,
+    [
+     [
+      2401,
+      145.1,
+      1
+     ]
+    ]
+   ],
+   [
+    32,
+    [
+     [
+      2399,
+      152.4,
+      1
+     ]
+    ]
+   ],
+   [
+    36,
+    [
+     [
+      2397,
+      162.6,
+      1
+     ]
+    ]
+   ],
+   [
+    40,
+    [
+     [
+      2395,
+      175.7,
+      1
+     ]
+    ]
+   ],
+   [
+    44,
+    [
+     [
+      2393,
+      182,
+      1
+     ]
+    ]
+   ],
+   [
+    48,
+    [
+     [
+      2391,
+      167.7,
+      1
+     ]
+    ]
+   ],
+   [
+    52,
+    [
+     [
+      2389,
+      156.3,
+      1
+     ]
+    ]
+   ],
+   [
+    56,
+    [
+     [
+      2387,
+      147.8,
+      1
+     ]
+    ]
+   ],
+   [
+    60,
+    [
+     [
+      2385,
+      142.1,
+      1
+     ]
+    ]
+   ],
+   [
+    64,
+    [
+     [
+      2383,
+      139.4,
+      1
+     ]
+    ]
+   ],
+   [
+    68,
+    [
+     [
+      2381,
+      139.5,
+      1
+     ]
+    ]
+   ],
+   [
+    72,
+    [
+     [
+      2379,
+      142.5,
+      1
+     ]
+    ]
+   ],
+   [
+    76,
+    [
+     [
+      2377,
+      148.4,
+      1
+     ]
+    ]
+   ],
+   [
+    80,
+    [
+     [
+      2375,
+      157.1,
+      1
+     ]
+    ]
+   ],
+   [
+    84,
+    [
+     [
+      2373,
+      168.8,
+      1
+     ]
+    ]
+   ],
+   [
+    88,
+    [
+     [
+      2371,
+      183.3,
+      1
+     ]
+    ]
+   ],
+   [
+    92,
+    [
+     [
+      2369,
+      174.5,
+      1
+     ]
+    ]
+   ],
+   [
+    96,
+    [
+     [
+      2367,
+      161.6,
+      1
+     ]
+    ]
+   ],
+   [
+    100,
+    [
+     [
+      2365,
+      151.7,
+      1
+     ]
+    ]
+   ],
+   [
+    104,
+    [
+     [
+      2363,
+      144.6,
+      1
+     ]
+    ]
+   ],
+   [
+    108,
+    [
+     [
+      2361,
+      140.4,
+      1
+     ]
+    ]
+   ],
+   [
+    112,
+    [
+     [
+      2359,
+      139.1,
+      1
+     ]
+    ]
+   ],
+   [
+    116,
+    [
+     [
+      2357,
+      140.6,
+      1
+     ]
+    ]
+   ],
+   [
+    120,
+    [
+     [
+      2355,
+      145.1,
+      1
+     ]
+    ]
+   ],
+   [
+    124,
+    [
+     [
+      2353,
+      152.4,
+      1
+     ]
+    ]
+   ],
+   [
+    128,
+    [
+     [
+      2351,
+      162.6,
+      1
+     ]
+    ]
+   ],
+   [
+    132,
+    [
+     [
+      2349,
+      175.7,
+      1
+     ]
+    ]
+   ],
+   [
+    136,
+    [
+     [
+      2347,
+      182,
+      1
+     ]
+    ]
+   ],
+   [
+    140,
+    [
+     [
+      2345,
+      167.7,
+      1
+     ]
+    ]
+   ],
+   [
+    144,
+    [
+     [
+      2343,
+      156.3,
+      1
+     ]
+    ]
+   ],
+   [
+    148,
+    [
+     [
+      2341,
+      147.8,
+      1
+     ]
+    ]
+   ],
+   [
+    152,
+    [
+     [
+      2339,
+      142.1,
+      1
+     ]
+    ]
+   ],
+   [
+    156,
+    [
+     [
+      2337,
+      139.4,
+      1
+     ]
+    ]
+   ],
+   [
+    160,
+    [
+     [
+      2335,
+      139.5,
+      1
+     ]
+    ]
+   ],
+   [
+    164,
+    [
+     [
+      2333,
+      142.5,
+      1
+     ]
+    ]
+   ],
+   [
+    168,
+    [
+     [
+      2331,
+      148.4,
+      1
+     ]
+    ]
+   ],
+   [
+    172,
+    [
+     [
+      2329,
+      157.1,
+      1
+     ]
+    ]
+   ],
+   [
+    176,
+    [
+     [
+      2327,
+      168.8,
+      1
+     ]
+    ]
+   ],
+   [
+    180,
+    [
+     [
+      2325,
+      183.3,
+      1
+     ]
+    ]
+   ],
+   [
+    184,
+    [
+     [
+      2323,
+      174.5,
+      1
+     ]
+    ]
+   ],
+   [
+    188,
+    [
+     [
+      2321,
+      161.6,
+      1
+     ]
+    ]
+   ],
+   [
+    192,
+    [
+     [
+      2319,
+      151.7,
+      1
+     ]
+    ]
+   ],
+   [
+    196,
+    [
+     [
+      2317,
+      144.6,
+      1
+     ]
+    ]
+   ],
+   [
+    200,
+    [
+     [
+      2315,
+      140.4,
+      1
+     ]
+    ]
+   ],
+   [
+    204,
+    [
+     [
+      2313,
+      139.1,
+      1
+     ]
+    ]
+   ],
+   [
+    208,
+    [
+     [
+      2311,
+      140.6,
+      1
+     ]
+    ]
+   ],
+   [
+    212,
+    [
+     [
+      2309,
+      145.1,
+      1
+     ]
+    ]
+   ],
+   [
+    216,
+    [
+     [
+      2307,
+      152.4,
+      1
+     ]
+    ]
+   ],
+   [
+    220,
+    [
+     [
+      2305,
+      162.6,
+      1
+     ]
+    ]
+   ],
+   [
+    224,
+    [
+     [
+      2303,
+      175.7,
+      1
+     ]
+    ]
+   ],
+   [
+    228,
+    [
+     [
+      2301,
+      182,
+      1
+     ]
+    ]
+   ],
+   [
+    232,
+    [
+     [
+      2299,
+      167.7,
+      1
+     ]
+    ]
+   ],
+   [
+    236,
+    [
+     [
+      2297,
+      156.3,
+      1
+     ]
+    ]
+   ]
+  ]
+ },
+ "para_stomp": {
+  "instrumented": "put() 3 tiles left of a Paratroopa after it spawns; inputs real; level otherwise untouched",
+  "log": [
+   [
+    {
+     "t": "koopa",
+     "x": 2191.5,
+     "y": 186,
+     "w": false,
+     "state": "walk",
+     "vx": -0.5
+    },
+    {
+     "t": "parakoopa",
+     "x": 2415.5,
+     "y": 178.14,
+     "w": true,
+     "state": "walk",
+     "vx": -0.5
+    }
+   ],
+   [
+    "stomp events",
+    []
+   ],
+   [
+    {
+     "t": "koopa",
+     "x": 2170,
+     "y": 186,
+     "w": false,
+     "state": "walk",
+     "vx": -0.5
+    },
+    {
+     "t": "parakoopa",
+     "x": 2394,
+     "y": 183.30000000000004,
+     "w": true,
+     "state": "walk",
+     "vx": -0.5
+    }
+   ],
+   [
+    "stomp events",
+    []
+   ],
+   [
+    {
+     "t": "koopa",
+     "x": 2148.5,
+     "y": 186,
+     "w": false,
+     "state": "walk",
+     "vx": -0.5
+    },
+    {
+     "t": "parakoopa",
+     "x": 2372.5,
+     "y": 172.14000000000004,
+     "w": true,
+     "state": "walk",
+     "vx": -0.5
+    }
+   ],
+   [
+    "stomp events",
+    []
+   ],
+   [
+    {
+     "t": "parakoopa",
+     "x": 2351,
+     "y": 162.60000000000002,
+     "w": true,
+     "state": "walk",
+     "vx": -0.5
+    }
+   ],
+   [
+    "stomp events",
+    [
+     {
+      "type": "stomp",
+      "frame": 298,
+      "enemy": "parakoopa",
+      "res": "unwing"
+     }
+    ]
+   ],
+   [
+    {
+     "t": "parakoopa",
+     "x": 2344.5,
+     "y": 164.77499999999998,
+     "w": false,
+     "state": "walk",
+     "vx": -0.5
+    }
+   ]
+  ],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "piranha": {
+  "instrumented": "camera moved by put() high above the pipes; Mario invulnerable only while measuring the cycle",
+  "plants": [
+   {
+    "tile": [
+     46,
+     9
+    ],
+    "found": true,
+    "min_y": 120,
+    "max_y": 144,
+    "frames_visible": 420
+   },
+   {
+    "tile": [
+     74,
+     9
+    ],
+    "found": true,
+    "min_y": 120,
+    "max_y": 144,
+    "frames_visible": 420
+   },
+   {
+    "tile": [
+     103,
+     9
+    ],
+    "found": true,
+    "min_y": 120,
+    "max_y": 144,
+    "frames_visible": 420
+   },
+   {
+    "tile": [
+     115,
+     11
+    ],
+    "found": true,
+    "min_y": 152,
+    "max_y": 176,
+    "frames_visible": 420
+   },
+   {
+    "tile": [
+     122,
+     9
+    ],
+    "found": true,
+    "min_y": 120,
+    "max_y": 144,
+    "frames_visible": 420
+   },
+   {
+    "tile": [
+     126,
+     10
+    ],
+    "found": true,
+    "min_y": 136,
+    "max_y": 160,
+    "frames_visible": 420
+   },
+   {
+    "tile": [
+     130,
+     8
+    ],
+    "found": true,
+    "min_y": 104,
+    "max_y": 128,
+    "frames_visible": 420
+   },
+   {
+    "tile": [
+     176,
+     10
+    ],
+    "found": true,
+    "min_y": 136,
+    "max_y": 160,
+    "frames_visible": 420
+   }
+  ]
+ },
+ "piranha_standing": {
+  "instrumented": "put() on top of the pipe at (46,9) [plant at the same pipe]",
+  "standing_on_pipe": {
+   "plant_min_y": 144,
+   "max_y": 144,
+   "power_after": 0,
+   "dead": false,
+   "pl": {
+    "x": 738,
+    "y": 130,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 388,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 642
+   }
+  }
+ },
+ "coinroom": {
+  "instrumented": "put() on top of the pipe at (103,9); Down pressed for real",
+  "pl_after_down_90f": {
+   "x": 18,
+   "y": 194,
+   "vx": 0,
+   "vy": 0,
+   "g": true,
+   "pw": 0,
+   "vine": false,
+   "st": "play",
+   "ar": "coinroom",
+   "t": 398,
+   "co": 0,
+   "sc": 0,
+   "li": 3,
+   "dead": false,
+   "cam": 0
+  },
+  "area": "coinroom",
+  "music": "underground",
+  "sounds": [
+   [
+    157,
+    "stopMusic",
+    []
+   ],
+   [
+    157,
+    "play",
+    [
+     "pipe"
+    ]
+   ],
+   [
+    189,
+    "playMusic",
+    [
+     "underground"
+    ]
+   ],
+   [
+    189,
+    "stopMusic",
+    []
+   ]
+  ],
+  "room": {
+   "pxWidth": 256,
+   "rows": [
+    "................",
+    "................",
+    "#...#######....#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#...#######....#",
+    "#...#######..###",
+    "#...#######..###",
+    "################",
+    "################"
+   ]
+  },
+  "walk": {
+   "frames": 169,
+   "coins": [
+    0,
+    14
+   ],
+   "path_every_30f": [
+    [
+     30,
+     35,
+     129,
+     0
+    ],
+    [
+     60,
+     80,
+     114,
+     4
+    ],
+    [
+     90,
+     126,
+     78,
+     9
+    ],
+    [
+     120,
+     173,
+     146,
+     14
+    ],
+    [
+     150,
+     208,
+     194,
+     14
+    ]
+   ],
+   "pl": {
+    "x": 1850,
+    "y": 176,
+    "vx": 0,
+    "vy": 0,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "pipe",
+    "ar": "main",
+    "t": 391,
+    "co": 14,
+    "sc": 2800,
+    "li": 3,
+    "dead": false,
+    "cam": 1770
+   }
+  },
+  "music_after": "overworld",
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "blocks": {
+  "instrumented": "put() under each content block (feet = highest standable floor 1-5 tiles below it); A pressed for real",
+  "blocks": {
+   "16,9": {
+    "kind": "power",
+    "stand_row": 13,
+    "items": [
+     [
+      "mushroom",
+      257,
+      134
+     ]
+    ],
+    "hazards": [],
+    "coins": [
+     0,
+     0
+    ],
+    "bumps": [
+     2
+    ]
+   },
+   "28,5": {
+    "kind": "1up",
+    "note": "no standable tile under the block within 6 rows"
+   },
+   "28,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     0,
+     1
+    ],
+    "bumps": [
+     17
+    ]
+   },
+   "53,5": {
+    "kind": "coin",
+    "stand_row": 9,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     1,
+     2
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "53,9": {
+    "kind": "power",
+    "stand_row": 13,
+    "items": [
+     [
+      "mushroom",
+      849,
+      134
+     ]
+    ],
+    "hazards": [],
+    "coins": [
+     2,
+     2
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "54,5": {
+    "kind": "coin",
+    "stand_row": 9,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     2,
+     3
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "54,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     3,
+     4
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "55,5": {
+    "kind": "coin",
+    "stand_row": 9,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     4,
+     5
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "55,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     5,
+     6
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "56,5": {
+    "kind": "coin",
+    "stand_row": 9,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     6,
+     7
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "56,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     7,
+     8
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "57,5": {
+    "kind": "coin",
+    "stand_row": 9,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     8,
+     9
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "57,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     9,
+     10
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "69,5": {
+    "kind": "star",
+    "note": "no standable tile under the block within 6 rows"
+   },
+   "79,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     10,
+     11
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "80,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     11,
+     12
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "81,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     12,
+     13
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "82,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     13,
+     14
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "83,5": {
+    "kind": "vine",
+    "note": "no standable tile under the block within 6 rows"
+   },
+   "85,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     14,
+     15
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "86,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     15,
+     16
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "87,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     16,
+     17
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "125,5": {
+    "kind": "power",
+    "note": "no standable tile under the block within 6 rows"
+   },
+   "161,9": {
+    "kind": "coins",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     17,
+     18
+    ],
+    "bumps": [
+     2
+    ]
+   },
+   "170,9": {
+    "kind": "coin",
+    "stand_row": 13,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     18,
+     19
+    ],
+    "bumps": [
+     3
+    ]
+   },
+   "172,5": {
+    "kind": "power",
+    "note": "no standable tile under the block within 6 rows"
+   },
+   "186,5": {
+    "kind": "coin",
+    "stand_row": 9,
+    "items": [],
+    "hazards": [],
+    "coins": [
+     19,
+     20
+    ],
+    "bumps": [
+     17
+    ]
+   }
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ }
+}

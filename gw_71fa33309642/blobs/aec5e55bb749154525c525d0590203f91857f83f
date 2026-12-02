@@ -1,0 +1,37 @@
+"""1-3 red Paratroopa at (114,5): stomp 1 (wings lost) then, once it walks on a platform, stomp 2 (shell). Instrumented: Mario is placed above it; the stomps are real falls.
+usage: probe_para2.py BUILD OUT_DIR"""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+P = Probe(sys.argv[1], '1-3', sys.argv[2]); R = {}
+def koopas():
+    return P.js("SMB.game.enemies.filter(e=>e.__target&&!e.dead).map(e=>({t:e.type,x:+e.x.toFixed(1),y:+e.y.toFixed(1),state:e.state,fly:!!e.fly,vx:e.vx,vy:+(+e.vy).toFixed(2),ground:e.onGround}))")
+def pin():
+    P.js("(()=>{const g=SMB.game,p=g.player; p.invuln=99999; g.camX=114*16-130; p.x=114*16-120; p.y=40; p.vx=0;p.vy=0;p.onGround=false;})()")
+pin(); P.step(40)
+P.js("SMB.game.enemies.find(e=>e.type==='redparakoopa').__target=true")
+R['before'] = koopas()
+def drop():
+    P.js("""(()=>{const g=SMB.game,p=g.player,e=g.enemies.find(e=>e.__target&&!e.dead); p.invuln=0; p.x=e.x+1; p.y=e.y-p.h-10; p.vx=0; p.vy=3.2; p.onGround=false; p.riding=null; g.camX=Math.max(0,p.x-100);})()""")
+    s0 = P.S(); hit = None
+    for i in range(40):
+        P.step(1); s = P.S()
+        if s['score'] != s0['score'] or s['state'] != 'play': hit = i + 1; break
+    return {'frames': hit, 'score_gain': P.S()['score'] - s0['score'], 'mario': P.S()['state'], 'koopas': koopas()}
+R['stomp_1'] = drop(); P.shot('para2_stomped_once')
+track = []
+for i in range(30):
+    P.js("SMB.game.player.invuln=99999")
+    P.step(6); track.append([6 * (i + 1), koopas()])
+    k = track[-1][1]
+    if k and k[0]['ground']: break
+R['track_after_stomp_1'] = track
+k = koopas()
+if k and k[0]['ground'] and k[0]['state'] == 'walk':
+    R['stomp_2'] = drop(); P.step(6); P.shot('para2_stomped_twice'); R['after_stomp_2'] = koopas()
+else:
+    R['stomp_2'] = 'koopa not on ground: %r' % (k,)
+R['page_errors'] = P.d.errors
+json.dump(R, open(os.path.join(sys.argv[2], 'probe_para2.json'), 'w'), indent=1)
+print(json.dumps({k: R[k] for k in ('before', 'stomp_1', 'stomp_2')}, indent=0)[:2500])
+P.close()

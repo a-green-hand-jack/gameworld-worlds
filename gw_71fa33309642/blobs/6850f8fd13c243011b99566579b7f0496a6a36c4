@@ -1,0 +1,338 @@
+"""World 2-1 probes (build-6+): start, vine -> coin heaven -> drop back, vine edge cases (big/fire Mario, let go, climb down), cloud lift, jumpspring (normal / A-timed bounce),
+Paratroopas, Piranha Plants, coin room pipe, content blocks.   usage: probes_l21.py BUILD OUT_DIR     (ONLY=a,b to run a subset)
+Level start = the game's own `#level=2-1` shortcut; `put` is an instrumented teleport (labelled in each result); inputs after it are real Input presses."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w2common import W2, runner
+BUILD, OUT = sys.argv[1:3]
+os.makedirs(OUT, exist_ok=True)
+R = {}
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
+want, guard = runner(R, os.path.join(OUT, 'probes_l21%s.json' % (('_' + '_'.join(sorted(ONLY))) if ONLY else '')), ONLY)
+
+def fresh():
+    P = W2(BUILD, '2-1', OUT); P.step(1); return P
+
+def vine_climb_script(P, power=0, tag='', shots=True):
+    """small/big/fire Mario: put on the ?-block row at col 82, bump the vine brick (83,5) from below, wait, hop to brick row, walk to the vine and press Up."""
+    P.put(83 * 16 - 5, 144, power=power); f0 = P.frame()
+    P.hold(['A'], 14); P.step(2)
+    bump = [e for e in P.d.events() if e['type'] == 'bump' and e['frame'] >= f0]
+    tile = P.js("(()=>{const a=SMB.game.area; return [a.tiles ? 0 : 0]})()")
+    vine_t = []
+    for k in range(10):
+        P.step(24); h = P.js("SMB.game.hazards.filter(h=>h.type==='vine').map(h=>[h.x,h.top,h.bottom])")
+        vine_t.append(h[0][1] if h else None)
+    if shots: P.shot('l21_vine%s_grown' % tag)
+    P.put(80 * 16 + 4, 144); P.step(5)
+    traj = []
+    P.down_('A', 'right')
+    for i in range(46):
+        P.step(1)
+        if i == 40: P.up_('A')
+        if i % 4 == 0: s = P.pl(); traj.append((s['x'], s['y'], s['g']))
+    P.up_('A', 'right')
+    snd = P.snd(f0 - 1, kinds=('play',))[:6]
+    return {'bump': bump, 'sounds_from_bump': snd, 'vine_top_every_24f': vine_t, 'hop_traj': traj, 'after_hop': P.pl()}
+
+@guard('start')
+def _():
+    P = fresh(); out = {'hud_state': P.pl(), 'music': P.js("SMB.Sound.musicName"), 'time': P.js("SMB.game.time")}
+    P.shot('l21_start'); P.step(240); P.shot('l21_start_4s')
+    out['enemies_near'] = P.js("SMB.game.enemies.map(e=>[e.type,Math.round(e.x),Math.round(e.y)])"); out['errors'] = P.errs(); P.close(); return out
+
+@guard('vine_small')
+def _():
+    P = fresh(); out = {'instrumented': 'put() twice (to the ?-block at col 82 and col 80 of row 9); all other inputs real', 'power': 0}
+    out['script'] = vine_climb_script(P)
+    # walk right along the bricks, press Up at the vine
+    f0 = P.frame(); P.down_('right'); n = 0
+    while n < 40 and P.pl()['x'] < 1320: P.step(1); n += 1
+    P.up_('right'); P.down_('up'); n = 0
+    while n < 10 and not P.pl()['vine']: P.step(1); n += 1
+    out['grab'] = {'frames_after_up': n, 'pl': P.pl(), 'events': [e for e in P.d.events() if e['frame'] >= f0 and e['type'] in ('vine',)]}
+    P.shot('l21_vine_grab')
+    # climb up with Up held; count frames until the cloud area
+    n = 0; seq = []
+    while n < 400 and P.pl()['ar'] == 'main':
+        P.step(1); n += 1
+        if n % 20 == 0: seq.append((n, P.pl()['y']))
+        if n == 40: P.shot('l21_vine_climb_40f')
+    out['climb'] = {'frames_to_area_change': n, 'sampled_y': seq, 'state': P.pl()['st']}
+    P.up_('up'); f1 = P.frame(); n = 0; shots = 0
+    while n < 400 and P.pl()['st'] != 'play':
+        P.step(1); n += 1
+        if n in (10, 40): P.shot('l21_vineentry_%df' % n)
+    out['entry'] = {'frames_vineentry': n, 'pl': P.pl(), 'music': P.js("SMB.Sound.musicName"), 'time': P.js("SMB.game.time"), 'events': [e for e in P.d.events() if e['frame'] >= f0 and e['type'] in ('vineexit', 'start', 'vine')], 'sounds': P.snd(f0)}
+    P.shot('l21_cloud_arrival'); out['errors'] = P.errs(); P.close(); return out
+
+@guard('vine_bigfire')
+def _():
+    out = {}
+    for power, nm in ((1, 'big'), (2, 'fire')):
+        P = fresh(); r = {'instrumented': 'put() to the ?-blocks, power set by put', 'power': power}
+        r['script'] = vine_climb_script(P, power=power, tag='_' + nm, shots=True)
+        r['brick_state'] = P.js("(()=>{const a=SMB.game.area; return {t83_5:a.tile?a.tile(83,5):null, solid83_5:a.solid(83,5), solid82_5:a.solid(82,5), solid84_5:a.solid(84,5)}})()")
+        P.down_('right'); n = 0
+        while n < 40 and P.pl()['x'] < 1320: P.step(1); n += 1
+        P.up_('right'); P.down_('up'); n = 0
+        while n < 10 and not P.pl()['vine']: P.step(1); n += 1
+        r['grabbed'] = P.pl()['vine']; r['size_on_vine'] = P.P("[p.w,p.h,p.power,p.crouch]")
+        P.shot('l21_vine_%s_grab' % nm)
+        n = 0
+        while n < 400 and P.pl()['ar'] == 'main': P.step(1); n += 1
+        P.up_('up'); n2 = 0
+        while n2 < 400 and P.pl()['st'] != 'play': P.step(1); n2 += 1
+        r['arrived'] = {'climb_frames': n, 'entry_frames': n2, 'pl': P.pl(), 'size': P.P("[p.w,p.h,p.power]")}
+        P.shot('l21_cloud_arrival_' + nm); r['errors'] = P.errs(); P.close(); out[nm] = r
+    return out
+
+@guard('vine_edges')
+def _():
+    P = fresh(); out = {'instrumented': 'put() as in vine_small; the vine is grown by bumping the brick'}
+    vine_climb_script(P, shots=False)
+    P.down_('right'); n = 0
+    while n < 40 and P.pl()['x'] < 1320: P.step(1); n += 1
+    P.up_('right'); P.down_('up'); n = 0
+    while n < 10 and not P.pl()['vine']: P.step(1); n += 1
+    P.up_('up'); P.hold(['up'], 40)
+    out['on_vine_climbed_40f'] = P.pl()
+    # let go away from the vine (Mario faces right of... check facing), then immediately press toward it: regrab cooldown
+    face = P.P("p.facing"); away = 'left' if face > 0 else 'right'
+    P.hold([away], 2); out['after_let_go'] = P.pl()
+    P.down_('up'); P.step(4); out['regrab_4f_later'] = P.P("!!p.vine"); P.step(30); out['regrab_34f_later'] = {'vine': P.P("!!p.vine"), 'pl': P.pl()}
+    P.up_('up')
+    # climb down to the block / ground: grab again, hold Down
+    P.put(83 * 16 - 5 + 6, 80, power=0); P.step(1)
+    P.down_('up'); P.step(6); P.up_('up'); st = P.P("!!p.vine")
+    P.hold(['up'], 30); P.down_('down'); n = 0
+    while n < 200 and P.P("!!p.vine"): P.step(1); n += 1
+    P.up_('down'); out['climb_down'] = {'grabbed': st, 'frames_until_off_vine': n, 'pl': P.pl()}
+    # a second bump of the used block does nothing
+    P.put(83 * 16 - 5, 144); f0 = P.frame(); P.hold(['A'], 14); P.step(30)
+    out['second_bump'] = {'vines': P.js("SMB.game.hazards.filter(h=>h.type==='vine').length"), 'items': P.js("SMB.game.items.length"), 'bump_events': [e for e in P.d.events() if e['type']=='bump' and e['frame']>=f0]}
+    out['errors'] = P.errs(); P.close(); return out
+
+def climb_into_cloud(P):
+    vine_climb_script(P, shots=False)
+    P.down_('right'); n = 0
+    while n < 40 and P.pl()['x'] < 1320: P.step(1); n += 1
+    P.up_('right'); P.down_('up'); n = 0
+    while n < 10 and not P.pl()['vine']: P.step(1); n += 1
+    n = 0
+    while n < 400 and P.pl()['ar'] == 'main': P.step(1); n += 1
+    P.up_('up'); n = 0
+    while n < 400 and P.pl()['st'] != 'play': P.step(1); n += 1
+
+@guard('cloud')
+def _():
+    P = fresh(); out = {'instrumented': 'arrival = vine_small script (2 teleports); then only real presses'}
+    climb_into_cloud(P); f0 = P.frame(); co0 = P.pl()['co']; sc0 = P.pl()['sc']
+    out['layout'] = P.js("(()=>{const a=SMB.game.area; const row13=[]; for(let c=0;c<a.pxWidth/16;c++) row13.push(a.solid(c,13)?1:0); return {pxWidth:a.pxWidth, row13_solid:row13.join(''), lifts:SMB.game.platforms.map(l=>[l.kind,l.x,l.y,l.w,l.sprite])}})()")
+    # walk right with B held for a while, picking up coins, until Mario falls out or 2400 frames
+    P.down_('right', 'B'); n = 0; track = []
+    while n < 2400 and P.pl()['ar'] == 'cloud':
+        P.step(1); n += 1
+        if n % 30 == 0: s = P.pl(); track.append((n, s['x'], s['y'], s['co']))
+        if n in (120, 300, 600): P.shot('l21_cloud_walk_%df' % n)
+        if P.pl()['dead']: break
+    P.up_('right', 'B')
+    out['walk'] = {'frames_in_cloud': n, 'final': P.pl(), 'track': track[::2]}
+    out['events'] = [e for e in P.d.events() if e['frame'] >= f0 and e['type'] in ('fallto', 'death', 'bump')]
+    out['coins_gained'] = (co0, P.pl()['co'], sc0, P.pl()['sc'])
+    P.step(60); P.shot('l21_after_cloud'); out['after'] = {'pl': P.pl(), 'music': P.js("SMB.Sound.musicName"), 'sounds': P.snd(f0)[-8:]}
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('cloud_lift')
+def _():
+    P = fresh(); out = {'instrumented': 'arrival = vine_small script (2 teleports); then a put() onto the cloud lift'}
+    climb_into_cloud(P); f0 = P.frame()
+    lift = P.js("SMB.game.platforms.map(l=>({kind:l.kind,x:l.x,y:l.y,w:l.w}))")[0]; out['lift_start'] = lift
+    # stand still where the lift is for 60 frames: it must not move until ridden
+    P.step(60); out['lift_after_60f_unridden'] = P.js("SMB.game.platforms.map(l=>({x:l.x,y:l.y}))")[0]
+    P.put(lift['x'] + 12, lift['y'], cam=None); P.step(2); ridden = P.P("!!p.riding")
+    tr = []; n = 0; co0 = P.pl()['co']
+    while n < 900 and P.pl()['ar'] == 'cloud' and not P.pl()['dead']:
+        P.step(1); n += 1
+        if n % 60 == 0: s = P.pl(); tr.append((n, s['x'], s['y'], bool(P.P('!!p.riding'))))
+        if n in (60, 240, 480): P.shot('l21_cloudlift_%df' % n)
+    out['ride_still'] = {'riding_at_start': ridden, 'frames': n, 'track': tr, 'final': P.pl(), 'lift_final': P.js("SMB.game.platforms.map(l=>({x:l.x,y:l.y}))")[0]}
+    out['events'] = [e for e in P.d.events() if e['frame'] >= f0 and e['type'] in ('fallto', 'death')]
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('spring')
+def _():
+    P = fresh(); out = {'instrumented': 'put() Mario in the air above the spring (feet 40 px above it), enemies of the level removed; A pressed with real Input; spring at col 188, wall (2 tiles wide, rows 3-12) at cols 190-191'}
+    out['spring'] = P.js("SMB.game.platforms.map(p=>({x:p.x,base:p.base,y:p.y,ctrl:p.ctrl}))")
+    wall_top = P.js("(()=>{const a=SMB.game.area; for(let r=0;r<14;r++) if(a.solid(190,r)) return r*16; return null})()"); out['wall_top_px'] = wall_top
+    res = {}
+    modes = {'drop_no_A': None, 'A_pressed_at_squeeze_frame_2': 2, 'A_pressed_at_squeeze_frame_5': 5, 'A_pressed_at_squeeze_frame_9': 9, 'A_pressed_at_frame_0_1': 0, 'A_held_before_landing': 'held', 'big_A_pressed_at_5': 5}
+    for mode, press in modes.items():
+        big = mode.startswith('big')
+        P.put(3008, 130, power=(1 if big else 0), clear=True); P.js("SMB.game.player.onGround=false; SMB.game.player.x=3008+2; SMB.game.camX=2800"); P.step(1)
+        if press == 'held': P.d.set('A', True)
+        f0 = P.frame(); n = 0
+        while n < 80 and not P.js("SMB.game.platforms[0].ctrl"): P.step(1); n += 1
+        trace = []; ph = P.P("p.h")
+        for i in range(24):
+            if press == i and press != 'held': P.d.set('A', True)
+            if press not in (None, 'held') and i == press + 2: P.d.set('A', False)
+            if press == 'held' and i == 10: P.d.set('A', False)
+            P.step(1); s = P.pl(); trace.append((i, round(s['y'] + ph, 1), round(s['vy'], 2), P.js("SMB.game.platforms[0].ctrl")))
+        P.up_('A')
+        feet = [t[1] for t in trace]; peak = min(feet)
+        for i in range(140):
+            P.step(1); peak = min(peak, P.pl()['y'] + ph)
+        ev = [(e['type'], e.get('force')) for e in P.d.events() if e['frame'] >= f0 and e['type'] in ('spring', 'springjump')]
+        res[mode] = {'events': ev, 'peak_feet_y': round(peak, 1), 'rise_above_spring_top_px': round(176 - peak, 1), 'clears_wall_top': peak < wall_top, 'first_24f_(i,feet,vy,ctrl)': trace[::2]}
+        if mode == 'A_pressed_at_squeeze_frame_5': P.shot('l21_spring_high_peak')
+    out['modes'] = res; out['errors'] = P.errs(); P.close(); return out
+
+@guard('spring_shots')
+def _():
+    P = fresh(); P.put(188 * 16 - 40, 208, clear=True); P.step(1)
+    P.down_('right'); n = 0
+    while n < 120 and not P.js("SMB.game.platforms[0].ctrl"): P.step(1); n += 1
+    P.up_('right'); k = 0
+    for i in range(16):
+        P.shot('l21_spring_f%02d' % i) if i in (0, 3, 6, 9, 12, 15) else None
+        P.step(1)
+    out = {'frames': 16, 'ctrl': P.js("SMB.game.platforms[0].ctrl")}; P.close(); return out
+
+@guard('parakoopa')
+def _():
+    P = fresh(); out = {'instrumented': 'put() 150 px left of the Paratroopa at col 151 with enemies cleared; stomps by real presses'}
+    P.put(151 * 16 - 140, 208, clear=False); P.step(1)
+    P.down_('right'); n = 0
+    while n < 200 and not P.js("SMB.game.enemies.some(e=>e.type==='parakoopa'||e.wings)"): P.step(1); n += 1
+    P.up_('right')
+    para = P.js("SMB.game.enemies.filter(e=>e.type==='parakoopa'||e.wings).map(e=>({t:e.type,x:e.x,y:e.y,wings:e.wings,vy:e.vy,vx:e.vx}))"); out['spawned'] = para
+    trace = []
+    for i in range(240):
+        P.step(1)
+        if i % 4 == 0: trace.append([i, P.js("SMB.game.enemies.filter(e=>e.type==='parakoopa'||e.wings).map(e=>[Math.round(e.x),+e.y.toFixed(1),e.wings?1:0])")])
+        if i in (20, 60): P.shot('l21_para_%d' % i)
+    out['trace_every_4f'] = trace[:60]
+    P.close(); return out
+
+@guard('para_stomp')
+def _():
+    P = fresh(); out = {'instrumented': 'put() 3 tiles left of a Paratroopa after it spawns; inputs real; level otherwise untouched'}
+    P.put(151 * 16 - 100, 208); P.step(1)
+    # wait for it to spawn, then jump onto it repeatedly
+    P.down_('right'); n = 0
+    while n < 300 and not P.js("SMB.game.enemies.some(e=>e.wings)"): P.step(1); n += 1
+    P.up_('right')
+    log = []
+    for attempt in range(6):
+        ens = P.js("SMB.game.enemies.filter(e=>e.type==='parakoopa'||e.type==='koopa').map(e=>({t:e.type,x:e.x,y:e.y,w:!!e.wings,state:e.state,vx:e.vx}))")
+        log.append(ens[:2]); 
+        # stand under it and jump: simple approach: tp Mario directly above it and drop (instrumented)
+        tgt = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.wings || e.type==='koopa'); return e?{x:e.x,y:e.y}:null})()")
+        if not tgt: break
+        P.put(tgt['x'], tgt['y'] - 40 + 14, clear=False); P.js("SMB.game.player.onGround=false"); P.step(1)
+        f0 = P.frame(); P.step(40)
+        log.append(('stomp events', [e for e in P.d.events() if e['frame'] >= f0 and e['type'] in ('stomp',)]))
+    out['log'] = log; out['errors'] = P.errs(); P.close(); return out
+
+@guard('piranha')
+def _():
+    P = fresh(); out = {'instrumented': 'camera moved by put() high above the pipes; Mario invulnerable only while measuring the cycle'}
+    res = []
+    for (tx, ty) in [(46, 9), (74, 9), (103, 9), (115, 11), (122, 9), (126, 10), (130, 8), (176, 10)]:
+        P.put(tx * 16 - 100, 60, inv=99999, clear=False); P.step(2)
+        ys = []
+        for f in range(420):
+            e = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='piranha'&&Math.abs(e.x-%d)<12); return e?{y:e.y,x:e.x}:null})()" % (tx * 16 + 8))
+            ys.append(None if e is None else round(e['y'], 1)); P.step(1)
+        v = [y for y in ys if y is not None]
+        res.append({'tile': [tx, ty], 'found': bool(v), 'min_y': min(v) if v else None, 'max_y': max(v) if v else None, 'frames_visible': len(v)})
+    out['plants'] = res; P.close(); return out
+
+@guard('piranha_standing')
+def _():
+    P = fresh(); out = {'instrumented': 'put() on top of the pipe at (46,9) [plant at the same pipe]'}
+    P.put(46 * 16 + 2, 9 * 16, clear=False, inv=0); f0 = P.frame()
+    ys = []
+    for f in range(300):
+        P.step(1); e = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='piranha'&&Math.abs(e.x-%d)<12); return e?e.y:null})()" % (46 * 16 + 8)); ys.append(e)
+        if f == 120: P.shot('l21_piranha_standing')
+    v = [y for y in ys if y is not None]
+    out['standing_on_pipe'] = {'plant_min_y': min(v) if v else None, 'max_y': max(v) if v else None, 'power_after': P.pl()['pw'], 'dead': P.pl()['dead'], 'pl': P.pl()}
+    P.close(); return out
+
+@guard('coinroom')
+def _():
+    P = fresh(); out = {'instrumented': 'put() on top of the pipe at (103,9); Down pressed for real'}
+    P.put(103 * 16 + 2, 9 * 16 - 0, clear=True, inv=0); f0 = P.frame()
+    P.hold(['down'], 90); out['pl_after_down_90f'] = P.pl()
+    P.step(30); P.shot('l21_coinroom'); out['area'] = P.P('g.area.name'); out['music'] = P.js("SMB.Sound.musicName"); out['sounds'] = P.snd(f0)
+    out['room'] = P.js("(()=>{const a=SMB.game.area; let coins=0; const rows=[]; for(let r=0;r<15;r++){let s=''; for(let c=0;c<a.pxWidth/16;c++){ s+=a.solid(c,r)?'#':'.';} rows.push(s);} return {pxWidth:a.pxWidth, rows}})()")
+    # collect the coins: hold right, tap A whenever on the ground (real presses); stop at the right wall and press Down on the exit pipe
+    co0 = P.pl()['co']; P.down_('right'); n = 0; path = []; ja = 0; walk_out = False
+    while n < 900 and P.pl()['ar'] == 'coinroom':
+        st = P.pl()
+        if st['x'] > 140: walk_out = True
+        if st['g'] and ja <= 0 and not walk_out: P.down_('A'); ja = 50
+        elif ja == 14: P.up_('A')
+        ja -= 1
+        P.step(1); n += 1
+        if n % 30 == 0: path.append((n, round(st['x']), round(st['y']), st['co']))
+    P.up_('right', 'down', 'A')
+    out['walk'] = {'frames': n, 'coins': (co0, P.pl()['co']), 'path_every_30f': path, 'pl': P.pl()}
+    P.step(30); P.shot('l21_coinroom_exit'); out['music_after'] = P.js("SMB.Sound.musicName")
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('blocks')
+def _():
+    P = fresh(); out = {'instrumented': 'put() under each content block (feet = highest standable floor 1-5 tiles below it); A pressed for real'}
+    contents = P.js("(()=>{const a=SMB.game.area; return a.contents})()")
+    res = {}
+    for key, kind in contents.items():
+        c, r = [int(v) for v in key.split(',')]
+        # find a standable floor below: the first r2 > r+0 such that solid(c, r2) and not solid(c, r2-1), within 5 rows
+        spot = P.js("(()=>{const a=SMB.game.area; for(let r2=%d+2;r2<%d+7;r2++){ if(a.solid(%d,r2)&&!a.solid(%d,r2-1)&&!a.solid(%d,r2-2)) return r2; } return null;})()" % (r, r, c, c, c))
+        if spot is None: res[key] = {'kind': kind, 'note': 'no standable tile under the block within 6 rows'}; continue
+        P.put(c * 16 + 2, spot * 16, power=0, clear=True); P.js("SMB.game.items=[]"); f0 = P.frame(); n0 = P.pl()['co']
+        P.hold(['A'], 16); P.step(20)
+        items = P.js("SMB.game.items.map(i=>[i.type||i.kind||i.constructor.name,Math.round(i.x),Math.round(i.y)])")
+        hz = P.js("SMB.game.hazards.map(h=>h.type)")
+        res[key] = {'kind': kind, 'stand_row': spot, 'items': items, 'hazards': hz, 'coins': (n0, P.pl()['co']), 'bumps': [e['tile'] for e in P.d.events() if e['type'] == 'bump' and e['frame'] >= f0]}
+    out['blocks'] = res; out['errors'] = P.errs(); P.close(); return out
+
+@guard('blocks_high')
+def _():
+    P = fresh(); out = {'instrumented': 'for the content blocks with no floor within 6 rows below: put() Mario in the air with his head 6 px under the block, vy -4 (a jump already in progress), A held; everything after is the game'}
+    contents = P.js("(()=>{const a=SMB.game.area; return a.contents})()")
+    res = {}
+    for key, kind in contents.items():
+        c, r = [int(v) for v in key.split(',')]
+        spot = P.js("(()=>{const a=SMB.game.area; for(let r2=%d+2;r2<%d+7;r2++){ if(a.solid(%d,r2)&&!a.solid(%d,r2-1)&&!a.solid(%d,r2-2)) return r2; } return null;})()" % (r, r, c, c, c))
+        if spot is not None: continue
+        P.put(c * 16 + 2, (r + 1) * 16 + 30, power=0, clear=True); P.js("(()=>{const p=SMB.game.player; SMB.game.items=[]; p.y=%d; p.vy=-4; p.onGround=false;})()" % ((r + 1) * 16 + 6))
+        f0 = P.frame(); n0 = P.pl()['co']; tile0 = P.js("SMB.game.area.get(%d,%d)" % (c, r))
+        P.hold(['A'], 6); P.step(40)
+        items = P.js("SMB.game.items.map(i=>[i.type||i.kind||i.constructor.name,Math.round(i.x),Math.round(i.y)])")
+        vines = P.js("(SMB.game.vines||[]).length")
+        res[key] = {'kind': kind, 'tile_before': tile0, 'tile_after': P.js("SMB.game.area.get(%d,%d)" % (c, r)), 'items': items, 'vines': vines, 'coins': (n0, P.pl()['co']), 'lives': P.pl()['li'],
+                    'bumps': [e['tile'] for e in P.d.events() if e['type'] == 'bump' and e['frame'] >= f0], 'sounds': P.snd(f0)}
+    out['blocks'] = res; out['errors'] = P.errs(); P.close(); return out
+
+@guard('cloud_lift_long')
+def _():
+    P = fresh(); out = {'instrumented': 'as cloud_lift (arrival = vine_small script, then a put() onto the lift) but the ride goes on for up to 3600 frames with no input at all'}
+    climb_into_cloud(P); f0 = P.frame()
+    lift = P.js("SMB.game.platforms.map(l=>({kind:l.kind,x:l.x,y:l.y,w:l.w}))")[0]
+    P.step(5); P.put(lift['x'] + 12, lift['y'], cam=None); P.step(2)
+    tr = []; n = 0
+    while n < 3600 and P.pl()['ar'] == 'cloud' and not P.pl()['dead'] and P.pl()['st'] == 'play':
+        P.step(1); n += 1
+        if n % 120 == 0:
+            s = P.pl(); tr.append((n, s['x'], s['y'], bool(P.P('!!p.riding')), P.js("SMB.game.platforms.map(l=>[l.x,l.y])[0]"), s['cam']))
+        if n in (900, 1500, 2100): P.shot('l21_cloudlift_long_%df' % n)
+    out['ride'] = {'frames': n, 'track(n,x,y,riding,lift,cam)': tr, 'final': P.pl(), 'lift_final': P.js("SMB.game.platforms.map(l=>({x:l.x,y:l.y}))")[0], 'area_px_width': P.js("SMB.game.area.pxWidth")}
+    out['events'] = [e for e in P.d.events() if e['frame'] >= f0 and e['type'] in ('fallto', 'death')]
+    P.step(30); P.shot('l21_cloudlift_long_end'); out['end'] = {'pl': P.pl(), 'area': P.js("SMB.game.area.name")}
+    out['errors'] = P.errs(); P.close(); return out
+
+print(json.dumps({k: ('ok' if 'error' not in v else v['error']) for k, v in R.items()}, indent=1))

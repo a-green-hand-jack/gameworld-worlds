@@ -1,0 +1,25 @@
+"""Right end of an area above the screen: is there a wall at every height? (build-4: game-developer#11). usage: probe_endwall.py BUILD OUT_DIR
+Instrumentation: Mario is held at a fixed height above the screen (y reset every frame) and runs right with the real Right/B keys; the tile query is the game's own area.get()."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+BUILD, OUT = sys.argv[1:3]; os.makedirs(OUT, exist_ok=True)
+R = {}
+for level, wait_area, hold_y in (('1-2', 'main', -80), ('1-2', 'main', -20), ('1-1', 'main', -80), ('1-3', 'main', -80), ('1-4', 'main', -80)):
+    P = Probe(BUILD, level, OUT)
+    n = 0
+    while P.S()['area'] != wait_area and n < 1500: P.step(1); n += 1
+    P.step(2)
+    w = P.js("SMB.game.area.w"); T = P.js("SMB.game.area.get(%d,%d)" % (w, -5)); T_in = P.js("SMB.game.area.get(%d,%d)" % (w - 3, -5)); TL = P.js("SMB.game.area.get(-1,-5)")
+    start_x = (w - 8) * 16
+    P.js("(()=>{const g=SMB.game,p=g.player; p.x=%d; p.y=%d; p.vx=0; p.vy=0; p.riding=null; p.invuln=99999; g.camX=Math.max(0,g.area.pxWidth-256);})()" % (start_x, hold_y))
+    P.d.set('right', True); P.d.set('B', True)
+    xs = []
+    for f in range(200):
+        P.js("(()=>{const p=SMB.game.player; p.y=%d; p.vy=0;})()" % hold_y)
+        P.step(1); s = P.S(); xs.append(round(s['x'], 1))
+    P.d.set('right', False); P.d.set('B', False)
+    R['%s_hold_y%d' % (level, hold_y)] = {'area_w_tiles': w, 'pxWidth': w * 16, 'tile_at_(w,-5)': T, 'tile_at_(w-3,-5)': T_in, 'tile_at_(-1,-5)': TL, 'start_x': start_x, 'max_x_over_200f': max(xs), 'x_at_f50_100_199': [xs[50], xs[100], xs[199]], 'state': P.S()['state'], 'passed_end': max(xs) + 12 > w * 16}
+    P.shot('endwall_%s_y%d' % (level, -hold_y)); P.close()
+json.dump(R, open(os.path.join(OUT, 'probe_endwall.json'), 'w'), indent=1)
+for k, v in R.items(): print(k, v)

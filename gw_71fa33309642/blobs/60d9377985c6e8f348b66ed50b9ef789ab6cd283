@@ -1,0 +1,81 @@
+"""Measure Mario's movement feel in a build (deterministic stepping). Prints/returns a dict of measurements."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+
+def run(build, out=None):
+    d = Drive(build, scale=1); d.start_game()
+    R = {}
+    # test arena: remove everything above the floor and all enemy spawns so each measurement is isolated
+    d.js("(()=>{const a=SMB.game.area; for(let c=0;c<a.w;c++) for(let r=0;r<13;r++) a.set(c,r,0); a.spawned=a.spawned.map(()=>true); SMB.game.enemies=[]; SMB.game.time=999;})()")
+    def reset(x=200, power=0):
+        d.js("(()=>{const g=SMB.game,p=g.player; p.x=%d; p.y=%d; p.vx=0; p.vy=0; p.onGround=true; p.facing=1; g.camX=Math.max(0,p.x-80); for(const k of ['left','right','A','B','down']) SMB.Input.set(k,false)})()" % (x, 194))
+        d.js('SMB.game.enemies=[]; SMB.game.time=999'); d.step(4)
+    def P(): s = d.state(); return s
+    # a) walk acceleration
+    reset(); d.set('right', True); tr = []
+    for i in range(70): d.step(1); s = P(); tr.append(round(s['vx'], 3))
+    R['walk_vx_trace_every5'] = tr[::5]; R['walk_max'] = max(tr); R['walk_frames_to_max'] = next(i + 1 for i, v in enumerate(tr) if v >= max(tr) - 1e-6)
+    d.set('right', False)
+    # b) run acceleration
+    reset(); d.set('right', True); d.set('B', True); tr = []
+    for i in range(120): d.step(1); tr.append(round(P()['vx'], 3))
+    R['run_vx_trace_every10'] = tr[::10]; R['run_max'] = max(tr); R['run_frames_to_max'] = next(i + 1 for i, v in enumerate(tr) if v >= max(tr) - 1e-6)
+    # c) skid: from full run, press left
+    x0 = P()['x']; d.set('right', False); d.set('left', True); tr = []; skid_frames = 0
+    for i in range(80):
+        d.step(1); s = P(); tr.append(round(s['vx'], 3))
+        sk = d.js("SMB.game.player.skidding")
+        if sk: skid_frames += 1
+        if i == 6: d.shot(os.path.join(out, 'skid_frame.png')) if out else None
+    R['skid_vx_trace_every4'] = tr[::4]; R['skid_frames_flagged'] = skid_frames
+    R['skid_frames_until_vx_zero'] = next((i + 1 for i, v in enumerate(tr) if abs(v) < 0.01 or v < 0), None)
+    for k in ['left', 'right', 'B']: d.set(k, False)
+    # release (no input) from run: coasting distance
+    reset(); d.set('right', True); d.set('B', True); d.step(80); d.set('right', False); d.set('B', False)
+    x1 = P()['x']; n = 0
+    while abs(P()['vx']) > 0 and n < 200: d.step(1); n += 1
+    R['coast_frames_from_run'] = n; R['coast_distance_px'] = round(P()['x'] - x1, 1)
+    # d) jumps
+    def jump(prerun, holdframes, hold_dir='right', B=True, land=True):
+        reset(160)
+        if prerun:
+            d.set('right', True); d.set('B', B); d.step(prerun)
+        s0 = P(); y0 = s0['y']; x0 = s0['x']; v0 = s0['vx']
+        d.set('A', True); apex = y0; n = 0; held = holdframes
+        d.step(1); n += 1
+        while True:
+            s = P(); apex = min(apex, s['y'])
+            if n >= held: d.set('A', False)
+            if s['ground'] and n > 2: break
+            if n > 300: break
+            d.step(1); n += 1
+        d.set('A', False); d.set('right', False); d.set('B', False)
+        return {'takeoff_vx': round(v0, 3), 'apex_px': round(y0 - apex, 1), 'tiles': round((y0 - apex) / 16, 2), 'air_frames': n, 'dist_px': round(P()['x'] - x0, 1)}
+    R['jump_stand_hold'] = jump(0, 200)
+    R['jump_stand_tap2'] = jump(0, 2)
+    R['jump_stand_tap6'] = jump(0, 6)
+    R['jump_walk_hold'] = jump(40, 200, B=False)
+    R['jump_walk_tap'] = jump(40, 3, B=False)
+    R['jump_run_hold'] = jump(90, 200)
+    R['jump_run_tap'] = jump(90, 3)
+    # e) air control: jump from standstill, hold left mid-air
+    reset(300); d.set('A', True); d.step(1); d.set('right', True); d.step(20); x_a = P()['x']; vx_a = P()['vx']
+    d.set('right', False); d.set('left', True); d.step(10); R['air_control_right_then_left'] = {'vx_after_right20': round(vx_a, 3), 'vx_10f_after_reverse': round(P()['vx'], 3)}
+    for k in ['A', 'left']: d.set(k, False)
+    d.step(60)
+    # g) camera: forward-only scroll
+    reset(100); d.set('right', True); d.set('B', True); d.step(200); cam1 = P()['camX']; x1 = P()['x']
+    d.set('right', False); d.set('left', True); d.step(220); s = P()
+    R['camera_forward_only'] = {'camX_after_run_right': round(cam1, 1), 'camX_after_run_left': round(s['camX'], 1), 'mario_screen_x_after_left': round(s['x'] - s['camX'], 1), 'mario_x_after_left': round(s['x'], 1)}
+    d.set('left', False); d.set('B', False)
+    R['console_errors'] = d.errors
+    d.close()
+    return R
+
+if __name__ == '__main__':
+    build = sys.argv[1]; out = sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    R = run(build, out)
+    json.dump(R, open(os.path.join(out, 'feel.json'), 'w'), indent=1)
+    print(json.dumps(R, indent=1))

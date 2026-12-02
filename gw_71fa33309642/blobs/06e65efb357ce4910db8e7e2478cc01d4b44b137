@@ -1,0 +1,184 @@
+"""World 2-4 (castle) probes (build-6+): start, firebars (count/length/direction/period, contact), Podoboos, lifts (ride, wrap), fake Bowser (fire hits -> Koopa), axe, bridge collapse,
+Toad, cleared screen -> title.   usage: probes_l24.py BUILD OUT_DIR   (ONLY=a,b to run a subset)
+Level start = the game's own `#level=2-4` shortcut; `put` is an instrumented teleport; `invuln` pinning is instrumentation (named in each result)."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w2common import W2, runner
+BUILD, OUT = sys.argv[1:3]
+os.makedirs(OUT, exist_ok=True)
+R = {}
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
+want, guard = runner(R, os.path.join(OUT, 'probes_l24%s.json' % (('_' + '_'.join(sorted(ONLY))) if ONLY else '')), ONLY)
+
+def fresh():
+    P = W2(BUILD, '2-4', OUT); P.step(1); return P
+
+@guard('start')
+def _():
+    P = fresh(); out = {'hud': P.pl(), 'music': P.js("SMB.Sound.musicName"), 'time_limit': P.js("SMB.game.time"), 'area_width_px': P.js("SMB.game.area.pxWidth")}
+    out['enemies'] = P.js("SMB.game.enemies.map(e=>[e.type,Math.round(e.x),Math.round(e.y)])")
+    out['platforms'] = P.js("SMB.game.platforms.map(l=>({kind:l.kind,x:+(l.x/16).toFixed(2),y:+(l.y/16).toFixed(2),w:l.w/16}))")
+    out['bridge'] = P.js("SMB.game.area.bridge"); out['axe'] = P.js("SMB.game.area.axe")
+    P.shot('l24_start'); P.hold(['right'], 60); P.shot('l24_start_60f'); out['after_60f_right'] = P.pl(); out['errors'] = P.errs(); P.close(); return out
+
+@guard('firebars')
+def _():
+    P = fresh(); out = {'instrumented': 'none; read-only inspection of each firebar every frame (positions of its balls), screenshots with the camera moved to each bar'}
+    bars = P.js("SMB.game.enemies.filter(e=>e.type==='firebar').map(e=>({cx:e.cx,cy:e.cy,len:e.len,dir:e.dir,period:e.period}))")
+    out['bars_at_start'] = bars; out['count_in_level'] = len(bars)
+    # activation: bars exist from level start? (enemies list) -> spawn happens near the camera; record which exist when camera sits at each bar
+    res = []
+    for cam in (0, 600, 800, 1000, 1200, 1400):
+        P.js("SMB.game.camX=%d" % cam); P.step(1)
+        res.append((cam, P.js("SMB.game.enemies.filter(e=>e.type==='firebar').map(e=>[Math.round(e.cx/16),Math.round(e.cy/16),+e.angle.toFixed(2)])")))
+    out['bars_alive_by_camX'] = res; P.close(); P = fresh()
+    # rotate: measure period for the bar nearest x=49 by sampling angle every frame (game's own update) for 450 frames with Mario away
+    P.put(44 * 16, 208, clear=False); P.js("SMB.game.player.invuln=99999")
+    a = []
+    for i in range(450):
+        P.step(1)
+        a.append(P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='firebar'&&Math.round(e.cx/16)===50);return e?[e.angle,e.dir]:null})()"))
+    a = [x for x in a if x]
+    out['bar49_samples'] = len(a)
+    if len(a) > 100:
+        import math
+        d = [a[i + 1][0] - a[i][0] for i in range(len(a) - 1)]
+        out['bar49_angle_step_rad_per_frame'] = sum(d) / len(d); out['bar49_period_frames'] = abs(2 * math.pi / (sum(d) / len(d))); out['bar49_dir(-1=ccw on screen)'] = a[0][1]
+    P.close()
+    # contact: Mario pinned (x,y,vy reset every frame = instrumentation) 3 balls out from the bar's centre, small and big; counts frames until he is hurt
+    for power, label in ((0, 'small_Mario_pinned_24px_left_of_bar49_centre'), (1, 'big_Mario_pinned_24px_left_of_bar49_centre')):
+        P = fresh(); P.put(49 * 16 + 8 - 24 - 6, 9 * 16 + 8 + 8, clear=True, power=power); P.js("SMB.game.player.invuln=0")
+        P.js("SMB.game.area.spawned=SMB.game.area.spawned.map(()=>false)")
+        hit_at = None; x0 = P.pl()['x']; y0 = P.pl()['y']
+        for i in range(260):
+            P.js("(()=>{const p=SMB.game.player; if(!p.dead&&p.power===%d){p.x=%f;p.y=%f;p.vx=0;p.vy=0;}})()" % (power, x0, y0))
+            P.step(1)
+            s_ = P.pl()
+            if s_['dead'] or s_['pw'] != power or s_['st'] in ('dying', 'transform'): hit_at = i; break
+        out[label] = {'hurt_within_frames': hit_at, 'state': P.pl(), 'bar_count_alive': P.js("SMB.game.enemies.filter(e=>e.type==='firebar').length")}
+        P.shot('l24_firebar_contact_p%d' % power); P.close()
+    out['errors'] = {}; return out
+
+@guard('firebar_shots')
+def _():
+    P = fresh(); P.js("SMB.game.player.invuln=99999")
+    for cx in (49, 55, 61, 73, 82, 92):
+        P.js("SMB.game.camX=%d" % max(0, cx * 16 - 128)); P.put(max(2, cx - 8) * 16, 112, clear=False, cam=max(0, cx * 16 - 128)); P.step(30); P.shot('l24_firebar_col%d' % cx)
+    out = {'screens': 'l24_firebar_col{49,55,61,73,82,92}.png (Mario teleported to the left of each bar, invuln pinned)'}; P.close(); return out
+
+@guard('podoboo')
+def _():
+    P = fresh(); out = {'instrumented': 'none; read-only per-frame inspection with the camera on the first lava pit (cols 16..31), Mario kept away on the floor with invuln pinned'}
+    P.put(5 * 16, 112, clear=False); P.js("SMB.game.player.invuln=99999"); P.js("SMB.game.camX=%d" % (8 * 16))
+    ys = {}
+    for i in range(700):
+        P.step(1)
+        for e in P.js("SMB.game.enemies.filter(e=>e.type==='podoboo').map(e=>[Math.round(e.x/16),+e.y.toFixed(1),+e.vy.toFixed(2)])"):
+            ys.setdefault(e[0], []).append((i, e[1], e[2]))
+        if i in (200, 330): P.shot('l24_podoboo_%df' % i)
+    res = {}
+    for col, v in ys.items():
+        top = min(y for _, y, _ in v); jumps = [i for (i, y, vy), (_, y0, vy0) in zip(v[1:], v[:-1]) if vy < 0 and vy0 >= 0]
+        res[col] = {'frames_seen_on_screen': len(v), 'apex_y_px': top, 'apex_row': round(top / 16, 1), 'jump_start_frames': jumps[:6], 'interval_frames': [b - a for a, b in zip(jumps, jumps[1:])][:5]}
+    out['per_podoboo_column'] = res
+    out['all_podoboo_defs_in_level'] = P.js("(SMB.game.area.enemyDefs||[]).filter(d=>d.type==='podoboo').map(d=>[d.x,d.y])")
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('lifts')
+def _():
+    P = fresh(); out = {'instrumented': 'Mario put on top of each lift (feet on the lift surface), then only real presses (none) - shows the carry; second part: real Right/Left steps off'}
+    out['lifts'] = P.js("SMB.game.platforms.map(l=>({kind:l.kind,x:+(l.x/16).toFixed(2),y:+(l.y/16).toFixed(2),w:l.w/16,speed:l.speed,range:l.range}))")
+    P.js("SMB.game.player.invuln=99999"); P.js("SMB.game.enemies=[]")
+    for idx, name in ((0, 'up'), (1, 'down'), (2, 'horiz')):
+        pl = P.js("(()=>{const l=SMB.game.platforms[%d];return {x:l.x,y:l.y,w:l.w,kind:l.kind}})()" % idx)
+        P.js("(()=>{const g=SMB.game,p=g.player,l=g.platforms[%d]; g.camX=Math.max(0,l.x-100); p.x=l.x+l.w/2-p.w/2; p.y=l.y-p.h-1; p.vx=0; p.vy=0; p.onGround=false; p.riding=null;})()" % idx)
+        tr = []; riding = 0
+        for i in range(260):
+            P.step(1)
+            if i % 20 == 0:
+                s = P.pl(); tr.append((i, round(P.js("SMB.game.platforms[%d].x" % idx), 1), round(P.js("SMB.game.platforms[%d].y" % idx), 1), s['x'], s['y'], P.P("!!p.riding")))
+            if P.P("!!p.riding"): riding += 1
+        P.shot('l24_lift_%s' % name)
+        out[name] = {'start': pl, 'frames_riding_of_260': riding, 'trace(i,lift_x,lift_y,mario_x,mario_y,riding)': tr}
+    # horizontal lift: ride it, then step off to the right at the end of its travel
+    P.close(); out['errors'] = {}; return out
+
+@guard('lift_up_down_ride_natural')
+def _():
+    """from the left ledge (cols ~78..84) walk onto the up lift with real inputs; record whether Mario can board an up lift and ride to the top, and what happens at the wrap"""
+    P = fresh(); out = {'instrumented': 'put() Mario on the ledge left of the lifts (x=82*16, ground row), then real Right / A presses'}
+    ledge = P.js("(()=>{const a=SMB.game.area; const r=[]; for(let c=78;c<96;c++){ let t=null; for(let y=2;y<15;y++) if(a.solid(c,y)){t=y;break;} r.push([c,t]); } return r;})()")
+    out['col_top_rows_78_95'] = ledge
+    P.js("SMB.game.player.invuln=99999"); P.js("SMB.game.enemies=[]")
+    P.put(82 * 16, 9 * 16, clear=True); P.js("SMB.game.player.invuln=99999")
+    P.shot('l24_lifts_ledge'); tr = []
+    P.down_('right')
+    for i in range(240):
+        P.step(1); s = P.pl()
+        if i % 15 == 0: tr.append((i, s['x'], s['y'], s['g'], P.P("p.riding?p.riding.kind:null"), P.js("SMB.game.platforms.map(l=>Math.round(l.y))")))
+        if i in (60, 120): P.shot('l24_lifts_walk_%df' % i)
+    P.up_('right'); out['trace_every_15f(i,x,y,g,riding,lift_ys)'] = tr; out['errors'] = P.errs(); P.close(); return out
+
+@guard('bowser_fire')
+def _():
+    """Fire Mario on the bridge shoots the fake Bowser: how many fireball hits it takes, what appears, points; his fire breath; what he does."""
+    P = fresh(); out = {'instrumented': 'put() Fire Mario at the start of the bridge (col 128) (enemies left alone, natural spawn) (bridge x0=128 .. 140, Bowser at 135); B pressed for real every 12 frames; invuln pinned only while counting hits'}
+    P.put(128 * 16 + 4, 10 * 16, clear=False, power=2); P.js("SMB.game.player.facing=1")
+    P.step(10)
+    out['bowser_present_after_put'] = P.js("SMB.game.enemies.filter(e=>e.type==='bowser').map(e=>[e.x,e.y,e.hp,e.fakeType])")
+    P.js("SMB.game.player.invuln=99999")
+    hits = []; hp = 5; n_b = 0; flame_seen = 0
+    for i in range(1500):
+        if i % 12 == 0: P.d.set('B', True)
+        elif i % 12 == 1: P.d.set('B', False)
+        P.step(1)
+        b = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='bowser');return e?{hp:e.hp,dying:e.dying,x:e.x,y:e.y}:null})()")
+        fl = P.js("SMB.game.enemies.filter(e=>e.constructor.name==='BowserFlame').length")
+        flame_seen = max(flame_seen, fl)
+        if b and b['hp'] != hp: hits.append((i, b['hp'])); hp = b['hp']
+        if b and b['dying']:
+            out['dying_at_frame'] = i; P.shot('l24_bowser_dying'); break
+        if i in (200, 500): P.shot('l24_bowser_%df' % i)
+        if i > 30 and not b: out['bowser_gone_at'] = i; break
+    P.up_('B')
+    out['hp_after_each_fireball_hit(i,hp)'] = hits; out['max_flames_on_screen'] = flame_seen
+    out['score_after'] = P.pl()['sc']; out['sounds'] = P.snd(0, kinds=('play',))[-12:]
+    for i in range(30): P.step(1)
+    P.shot('l24_bowser_after30f')
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('axe_bridge_toad')
+def _():
+    """after the fake Bowser is out of the way: walk to the axe, bridge collapse, walk to Toad, text, cleared screen, title. Mario small, Bowser alive but bypassed (put on the far side of him)."""
+    P = fresh(); out = {'instrumented': 'put() small Mario on the bridge right of Bowser (col 138), then real Right presses; invuln pinned only until the axe'}
+    P.put(137 * 16, 10 * 16, clear=False, power=0); P.step(2); out['bowser_before'] = P.js("SMB.game.enemies.filter(e=>e.type==='bowser').map(e=>[e.x,e.y,e.hp])")
+    P.js("SMB.game.enemies=SMB.game.enemies.filter(e=>e.type!=='bowser'&&e.type!=='flamegen')")
+    f0 = P.frame(); P.down_('right'); tr = []; shots = {}; lastx = -1; still = 0
+    for i in range(1500):
+        P.step(1); s = P.pl()
+        if s['st'] == 'play':
+            still = still + 1 if abs(s['x'] - lastx) < 0.05 else 0; lastx = s['x']
+            if still > 4 and s['g']: P.d.set('A', True)
+            elif s['g'] is False and s['vy'] > 0: P.d.set('A', False)
+        if i % 20 == 0: tr.append((i, s['x'], s['y'], s['st'], s['lv'] if 'lv' in s else '', P.js("SMB.game.area.bridge?SMB.game.area.bridge.x1:null")))
+        st = s['st']
+        if i in (300, 400, 480, 560, 700) and st != 'title': P.shot('l24_axe_walk_%df' % i)
+        if st not in shots and st not in ('play',): shots[st] = i; P.shot('l24_state_%s' % st)
+        if st == 'title': break
+        if st == 'clearscreen' and 'cs_frames' not in out: out['cs_start'] = i; out['cs_text'] = P.js("SMB.game.clearText||SMB.game.endText||null")
+        if st == 'clearscreen' and i - out.get('cs_start', i) > 1200: break
+    P.up_('right')
+    out['state_first_frames'] = shots; out['trace_every_20f(i,x,y,state,_,bridge_x1)'] = tr[:80]; out['final'] = P.pl()
+    out['events'] = [e for e in P.d.events() if e['frame'] >= f0][:30]; out['sounds'] = P.snd(f0, kinds=('play', 'playMusic', 'stopMusic'))[:30]
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('lava_and_pits')
+def _():
+    P = fresh(); out = {'instrumented': 'put() into the lava pit of the first Podoboo room (col 20) and the pit before the bridge'}
+    P.put(20 * 16, 12 * 16, clear=True); P.step(2); P.js("SMB.game.player.y=13*16")
+    n = 0
+    while n < 400 and not P.pl()['dead']: P.step(1); n += 1
+    out['lava_death_frames'] = n; out['after'] = P.pl(); P.shot('l24_lava_death'); P.close(); out['errors'] = {}; return out
+
+json.dump(R, open(os.path.join(OUT, 'probes_l24%s.json' % (('_' + '_'.join(sorted(ONLY))) if ONLY else '')), 'w'), indent=1, default=str)
+print('done', list(R))

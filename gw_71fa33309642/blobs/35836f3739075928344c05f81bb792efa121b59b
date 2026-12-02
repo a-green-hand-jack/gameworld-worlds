@@ -1,0 +1,3 @@
+final {'fr': 1245, 'st': 'play', 'lv': '1-3', 'ar': 'main', 'x': 905, 'y': 155.4, 'sc': 300, 'co': 1, 'li': 3, 't': 255, 'pw': 0, 'dead': False, 'i': 300}
+states [(1, 'play', '1-3', 'main', 3)]
+errors [] failed 0

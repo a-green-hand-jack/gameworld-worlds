@@ -1,0 +1,227 @@
+"""World 1-4 probes: start, firebars (motion + contact), Bowser (behaviour over time, fireballs, stomp/touch), bridge/axe, death/game over/time.
+usage: probes_w4.py BUILD OUT_DIR CAMPAIGN_LOG.json
+Natural arrival = the campaign keyboard log replayed from the title (no state edits). Anything else is labelled `instrumented` (teleport / set a counter), and
+the game's own code does the rest (contact, scoring, sounds)."""
+import sys, os, json, math, traceback
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+BUILD, OUT, CAMP = sys.argv[1:4]
+R = {}
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
+OUTJSON = os.path.join(OUT, 'probes_w4%s.json' % ('_' + '_'.join(sorted(ONLY)) if ONLY else ''))
+
+def want(*names): return not ONLY or any(n in ONLY for n in names)
+
+def guard(name):
+    def deco(fn):
+        if not want(name): return fn
+        try: R[name] = fn()
+        except Exception as e:
+            R[name] = {'error': repr(e), 'tb': traceback.format_exc()[-800:]}
+            print('FAILED', name, e, flush=True)
+        json.dump(R, open(OUTJSON, 'w'), indent=1)
+        return fn
+    return deco
+
+def pin(P, x, y, power=None, inv=99999):
+    P.js("(()=>{const g=SMB.game,p=g.player; p.x=%f; p.y=%f; p.vx=0; p.vy=0; p.onGround=false; p.riding=null; p.invuln=%d; g.camX=Math.max(0,Math.min(g.area.pxWidth-256,p.x-96));})()" % (x, y, inv))
+    if power is not None: P.js("SMB.game.player.power=%d; SMB.game.player.setSize(); SMB.game.power=%d" % (power, power))
+
+def sounds(P, since=0): return [(s['f'], s['k'], s['a'][:1]) for s in P.d.sounds() if s['f'] >= since and s['k'] in ('play', 'playMusic', 'stopMusic', 'setFast')]
+
+# ---------------------------------------------------------------- natural arrival: start of 1-4
+P = Probe(BUILD, '1-4', OUT, via_log=(CAMP, '1-4')) if want('start') else None
+@guard('start')
+def _():
+    s = P.S(); P.shot('w4_start')
+    P.step(120); P.shot('w4_start_2s')
+    return {'arrival': P.arrival, 'state_after_120f': {k: P.S()[k] for k in ('state', 'level', 'area', 'time', 'lives', 'score', 'coins', 'power', 'x')},
+            'music': P.js("SMB.Sound.musicName"), 'sounds_since_arrival': sounds(P, P.arrival['fr'])[:12], 'platforms': P.js("SMB.game.platforms.map(l=>[l.kind,l.x,l.y,l.w])"),
+            'area_px': P.js("SMB.game.area.pxWidth")}
+if P: P.close()
+
+# ---------------------------------------------------------------- firebars (fresh page at the level start; the camera is moved by teleporting Mario - instrumented)
+P = Probe(BUILD, '1-4', OUT) if want('firebars') else None
+FB = [(30, 10), (49, 6), (60, 6), (67, 6), (76, 9), (84, 9), (88, 4)]
+
+@guard('firebars')
+def _():
+    out = []
+    for (cx, cy) in FB:
+        pin(P, cx * 16 - 90, 40)   # high above everything, invulnerable, only to scroll the camera
+        P.step(3)
+        fb = P.js("(()=>{const e=SMB.game.enemies.filter(e=>e.type==='firebar'&&Math.abs(e.cx-%d)<9&&Math.abs(e.cy-%d)<9)[0]; return e?{cx:e.cx,cy:e.cy,len:e.len,dir:e.dir,period:e.period,angle:e.angle}:null})()" % (cx * 16 + 8, cy * 16 + 8))
+        if not fb: out.append({'tile': [cx, cy], 'found': False}); continue
+        # angle each frame for 2 periods
+        ang = []
+        for f in range(430):
+            ang.append(P.js("(()=>{const e=SMB.game.enemies.filter(e=>e.type==='firebar'&&Math.abs(e.cx-%d)<9&&Math.abs(e.cy-%d)<9)[0]; return e.angle})()" % (cx * 16 + 8, cy * 16 + 8)))
+            P.step(1)
+        d = [(ang[i + 1] - ang[i]) for i in range(len(ang) - 1)]
+        mean = sum(d) / len(d)
+        out.append({'tile': [cx, cy], 'found': True, 'def': fb, 'rad_per_frame': round(mean, 5), 'measured_period_frames': round(2 * math.pi / abs(mean), 1), 'direction': 'ccw' if mean < 0 else 'cw',
+                    'ball_count': fb['len']})
+        if (cx, cy) in ((30, 10), (49, 6), (88, 4)):
+            pin(P, cx * 16 - 70, 40); P.step(2); P.shot('w4_firebar_%d_%d' % (cx, cy))
+    return out
+
+if P: P.close()
+
+# separate fresh pages for the other power states (a death resets the level)
+@guard('firebar_contact_power')
+def _():
+    out = {}
+    for name, power, star in (('small_ball3', 0, False), ('big', 1, False), ('fire', 2, False), ('star', 0, True), ('small_ball0', 0, False), ('small_ball5', 0, False)):
+        Q = Probe(BUILD, '1-4', OUT)
+        cx, cy = 30 * 16 + 8, 10 * 16 + 8
+        pin(Q, cx - 120, 40, power=power, inv=0); Q.js("SMB.game.player.star=%d" % (500 if star else 0)); Q.step(3)
+        ball = 0 if name.endswith('ball0') else (5 if name.endswith('ball5') else 3)
+        b = Q.js("(()=>{const e=SMB.game.enemies.filter(e=>e.type==='firebar'&&Math.abs(e.cx-%d)<9&&Math.abs(e.cy-%d)<9)[0]; return e.balls()[%d]})()" % (cx, cy, ball))
+        Q.js("(()=>{const g=SMB.game,p=g.player; p.x=%f-p.w/2; p.y=%f-p.h/2; p.vx=0;p.vy=0; g.camX=Math.max(0,p.x-100);})()" % (b[0], b[1]))
+        Q.step(1)
+        a = Q.S()
+        Q.step(60)
+        z = Q.S()
+        out[name] = {'state_after_1f': a['state'], 'power_after_1f': a['power'], 'dead_1f': a['dead'], 'invuln_1f': a['invuln'], 'after_60f': {k: z[k] for k in ('state', 'power', 'lives', 'invuln', 'dead')}}
+        Q.close()
+    return out
+
+# ---------------------------------------------------------------- Bowser
+@guard('bowser_behaviour')
+def _():
+    Q = Probe(BUILD, '1-4', OUT)
+    # Mario pinned (invulnerable, standing on the bridge's first tile) so that the fight can be watched for 1500 frames
+    pin(Q, 2060, 140, power=2, inv=99999); Q.step(20)
+    rows = []; flames = []; seen = set(); prevy = None; jumps = []
+    for f in range(1500):
+        r = Q.js("(()=>{const g=SMB.game,b=g.enemies.find(e=>e.type==='bowser'); const fl=g.enemies.filter(e=>e.type==='bowserfire').map(e=>[e.x,e.y]); return b?{x:b.x,y:b.y,hp:b.hp,face:b.facing,mouth:b.mouth,fl:fl,og:b.onGround}:null})()")
+        if r is None: rows.append(None); Q.step(1); continue
+        rows.append([f, round(r['x'], 1), round(r['y'], 1), r['face'], r['mouth'], len(r['fl'])])
+        if prevy is not None and r['y'] < prevy - 1.5 and not (jumps and f - jumps[-1] < 20): jumps.append(f)
+        prevy = r['y']
+        if f in (60, 400): Q.shot('w4_bowser_%d' % f)
+        Q.step(1)
+    ok = [r for r in rows if r]
+    mouth_open_starts = [ok[i][0] for i in range(1, len(ok)) if ok[i][4] == 20 and ok[i - 1][4] != 20]
+    R_ = {'frames_tracked': len(ok), 'x_min': min(r[1] for r in ok), 'x_max': max(r[1] for r in ok), 'y_min': min(r[2] for r in ok), 'y_max': max(r[2] for r in ok),
+          'jump_starts': jumps, 'fire_breaths_at_frames': mouth_open_starts, 'trace_every_10f': ok[::10]}
+    R_['sounds'] = [s for s in sounds(Q) if s[2] and 'bowser' in str(s[2])][:12]
+    Q.close(); return R_
+
+@guard('bowser_fireballs')
+def _():
+    Q = Probe(BUILD, '1-4', OUT)
+    pin(Q, 2056, 140, power=2, inv=99999); Q.step(10)
+    s0 = Q.S()['score']; hp_log = []; kill_frame = None; fb_count = 0
+    Q.js("SMB.game.player.facing=1")
+    f0 = Q.S()['frame']
+    for f in range(1800):
+        # tap B every 20 frames while Bowser alive; keep Mario facing right at the left edge of the bridge
+        if f % 20 == 0: Q.d.set('B', True)
+        if f % 20 == 3: Q.d.set('B', False)
+        Q.step(1)
+        hp = Q.js("(()=>{const b=SMB.game.enemies.find(e=>e.type==='bowser'); return b?[b.hp,b.dying]:null})()")
+        if hp is None: kill_frame = f; break
+        if not hp_log or hp_log[-1][1] != hp[0]: hp_log.append((f, hp[0]))
+        if hp[1] and kill_frame is None: kill_frame = f
+        if f in (200,): Q.shot('w4_bowser_fireball_fight')
+        if kill_frame is not None and f > kill_frame + 90: break
+    Q.d.set('B', False)
+    Q.shot('w4_bowser_dead_impostor')
+    ev = Q.ev('bowser')
+    snd = [s for s in sounds(Q, f0) if s[2] and any(k in str(s[2]) for k in ('bowser', 'fireball'))]
+    res = {'hp_log': hp_log, 'kill_frame_rel': kill_frame, 'score_delta': Q.S()['score'] - s0, 'events': ev, 'sounds_bowser': [s for s in snd if 'bowser' in str(s[2])][:8], 'fireball_sound_count': len([s for s in snd if 'fireball' in str(s[2])]),
+           'state_after': Q.S()['state'], 'enemies_left': Q.S()['enemies']}
+    # walk to the axe now that Bowser is gone
+    Q.js("(()=>{const p=SMB.game.player; p.x=2100; p.y=110; p.vx=0;p.vy=0; SMB.game.camX=2100-96;})()"); Q.step(5)
+    Q.d.set('right', True); n = 0
+    while Q.S()['state'] == 'play' and n < 900:
+        Q.d.set('A', Q.S()['x'] > 2230 and n % 40 < 20); Q.step(1); n += 1
+    Q.d.set('right', False); Q.d.set('A', False)
+    res['walk_to_axe'] = {'frames': n, 'state': Q.S()['state']}
+    seq = []
+    for i in range(700):
+        s = Q.S()
+        if not seq or seq[-1][1] != s['state']: seq.append((s['frame'], s['state'], s['level']))
+        if i in (5, 60, 150, 260): Q.shot('w4_axe_after_kill_%d' % i)
+        if s['state'] in ('clearscreen', 'title'): break
+        Q.step(2)
+    res['axe_sequence'] = seq
+    res['score_end'] = Q.S()['score']
+    res['events_end'] = [e['type'] for e in Q.ev(None)][-12:]
+    Q.close(); return res
+
+@guard('bowser_touch_and_stomp')
+def _():
+    out = {}
+    for name, power, mode in (('small_touch', 0, 'touch'), ('big_touch', 1, 'touch'), ('big_stomp', 1, 'stomp'), ('star_touch', 0, 'star')):
+        Q = Probe(BUILD, '1-4', OUT)
+        pin(Q, 2056, 140, power=power, inv=99999); Q.step(10)
+        b = Q.js("(()=>{const b=SMB.game.enemies.find(e=>e.type==='bowser'); b.frozen=true; return [b.x,b.y,b.w,b.h]})()")
+        Q.js("SMB.game.player.invuln=0; SMB.game.player.star=%d" % (500 if mode == 'star' else 0))
+        if mode == 'stomp':
+            Q.js("(()=>{const p=SMB.game.player,b=SMB.game.enemies.find(e=>e.type==='bowser'); p.x=b.x+8; p.y=b.y-p.h-6; p.vy=2.5; p.vx=0; SMB.game.camX=p.x-96})()")
+        else:
+            Q.js("(()=>{const p=SMB.game.player,b=SMB.game.enemies.find(e=>e.type==='bowser'); p.x=b.x-p.w+4; p.y=b.y+b.h-p.h; p.vx=0;p.vy=0; SMB.game.camX=p.x-96})()")
+        s0 = Q.S(); Q.step(2); s1 = Q.S()
+        bw = Q.js("(()=>{const b=SMB.game.enemies.find(e=>e.type==='bowser'); return b?{hp:b.hp,dying:b.dying}:null})()")
+        Q.step(60); s2 = Q.S()
+        out[name] = {'before': {k: s0[k] for k in ('state', 'power')}, 'after_2f': {k: s1[k] for k in ('state', 'power', 'dead', 'invuln', 'star')}, 'bowser': bw, 'after_62f': {k: s2[k] for k in ('state', 'power', 'dead', 'lives')}}
+        Q.close()
+    return out
+
+# ---------------------------------------------------------------- death / game over / time (fresh pages, instrumented where noted)
+@guard('death_restart')
+def _():
+    Q = Probe(BUILD, '1-4', OUT)
+    pin(Q, 700, 40, power=0, inv=0); Q.js("SMB.game.time=250; SMB.game.score=12300;")  # instrumented: teleport past the start, set score
+    Q.js("SMB.game.player.y=SMB.game.player.y"); n = 0
+    # fall into the lava: walk down
+    Q.step(1)
+    Q.js("(()=>{const p=SMB.game.player; p.y=230;})()"); n = 0
+    while Q.S()['state'] in ('play', 'dying') and n < 400: Q.step(1); n += 1
+    s = Q.S(); seq = [(s['state'], s['lives'])]
+    Q.step(200)
+    s2 = Q.S()
+    Q.shot('w4_after_death')
+    Q.close()
+    return {'after_death_frames': n, 'state_at_end': seq, 'after_200f': {k: s2[k] for k in ('state', 'level', 'area', 'lives', 'time', 'x', 'y', 'score', 'power')}}
+
+@guard('gameover_and_restart')
+def _():
+    Q = Probe(BUILD, '1-4', OUT)
+    Q.js("SMB.game.lives=1"); pin(Q, 700, 230, power=0, inv=0)  # instrumented: last life, falls into lava
+    n = 0
+    while Q.S()['state'] in ('play', 'dying') and n < 400: Q.step(1); n += 1
+    seq = []
+    for i in range(900):
+        s = Q.S()
+        if not seq or seq[-1][1] != s['state']: seq.append((s['frame'], s['state'], s['level'], s['lives']))
+        if i == 20: Q.shot('w4_gameover')
+        if s['state'] == 'title': break
+        Q.step(2)
+    # new game: which level?
+    Q.d.tap('start', after=1); Q.step(300)
+    s = Q.S()
+    Q.close()
+    return {'sequence': seq, 'new_game_state': {k: s[k] for k in ('state', 'level', 'area', 'lives', 'score', 'coins', 'time')}}
+
+@guard('timeup_and_hurry')
+def _():
+    Q = Probe(BUILD, '1-4', OUT)
+    Q.js("SMB.game.time=103"); f0 = Q.S()['frame']; Q.step(120)
+    hurry = [s for s in sounds(Q, f0)]
+    st = Q.S()
+    r = {'hurry_sounds_after_103': hurry[:8], 'time_after_120f': st['time'], 'music': Q.js("SMB.Sound.musicName"), 'fast': Q.js("!!SMB.Sound.musicFast")}
+    Q.js("SMB.game.time=2"); f1 = Q.S()['frame']; seq = []
+    for i in range(500):
+        s = Q.S()
+        if not seq or seq[-1][1] != s['state']: seq.append((s['frame'] - f1, s['state'], s['lives'], s['time']))
+        if i == 60: Q.shot('w4_timeup')
+        if s['state'] == 'play' and s['frame'] - f1 > 300: break
+        Q.step(2)
+    r['timeup_sequence'] = seq
+    r['after'] = {k: Q.S()[k] for k in ('state', 'level', 'lives', 'time', 'x')}
+    Q.close(); return r
+
+print(json.dumps({k: (v if not isinstance(v, dict) or 'error' in v else 'ok') for k, v in R.items()}, indent=1))

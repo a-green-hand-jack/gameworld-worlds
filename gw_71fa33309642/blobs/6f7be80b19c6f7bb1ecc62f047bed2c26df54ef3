@@ -1,0 +1,1137 @@
+{
+ "carry": {
+  "instrumented": "preset score 33300 / coins 7 / lives 4 and Mario's power, put() onto the 1-4 bridge right of the (removed) Bowser; then real Right (+A when stuck) to the axe; the transition 1-4 -> 2-1 is the game's own",
+  "p0": {
+   "intro_2-1": {
+    "x": 2424,
+    "y": 194,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 0,
+    "vine": false,
+    "st": "intro",
+    "ar": "main",
+    "t": 0,
+    "co": 7,
+    "sc": 48100,
+    "li": 4,
+    "dead": false,
+    "cam": 2304
+   },
+   "play_2-1_after_30f": {
+    "x": 34,
+    "y": 194,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 399,
+    "co": 7,
+    "sc": 48100,
+    "li": 4,
+    "dead": false,
+    "cam": 0
+   },
+   "game_power_field": 0,
+   "top_hud_world": "2-1",
+   "transitions(frame,state,level,lives,score,coins,power)": [
+    [
+     0,
+     "play",
+     "1-4",
+     4,
+     33300,
+     7,
+     0
+    ],
+    [
+     103,
+     "axe",
+     "1-4",
+     4,
+     33300,
+     7,
+     0
+    ],
+    [
+     814,
+     "intro",
+     "2-1",
+     4,
+     48100,
+     7,
+     0
+    ],
+    [
+     964,
+     "play",
+     "2-1",
+     4,
+     48100,
+     7,
+     0
+    ]
+   ],
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  },
+  "p1": {
+   "intro_2-1": {
+    "x": 2424,
+    "y": 181,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 1,
+    "vine": false,
+    "st": "intro",
+    "ar": "main",
+    "t": 0,
+    "co": 7,
+    "sc": 48100,
+    "li": 4,
+    "dead": false,
+    "cam": 2304
+   },
+   "play_2-1_after_30f": {
+    "x": 34,
+    "y": 181,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 1,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 399,
+    "co": 7,
+    "sc": 48100,
+    "li": 4,
+    "dead": false,
+    "cam": 0
+   },
+   "game_power_field": 1,
+   "top_hud_world": "2-1",
+   "transitions(frame,state,level,lives,score,coins,power)": [
+    [
+     0,
+     "play",
+     "1-4",
+     4,
+     33300,
+     7,
+     1
+    ],
+    [
+     103,
+     "axe",
+     "1-4",
+     4,
+     33300,
+     7,
+     1
+    ],
+    [
+     814,
+     "intro",
+     "2-1",
+     4,
+     48100,
+     7,
+     1
+    ],
+    [
+     964,
+     "play",
+     "2-1",
+     4,
+     48100,
+     7,
+     1
+    ]
+   ],
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  },
+  "p2": {
+   "intro_2-1": {
+    "x": 2424,
+    "y": 181,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 2,
+    "vine": false,
+    "st": "intro",
+    "ar": "main",
+    "t": 0,
+    "co": 7,
+    "sc": 48100,
+    "li": 4,
+    "dead": false,
+    "cam": 2304
+   },
+   "play_2-1_after_30f": {
+    "x": 34,
+    "y": 181,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 2,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 399,
+    "co": 7,
+    "sc": 48100,
+    "li": 4,
+    "dead": false,
+    "cam": 0
+   },
+   "game_power_field": 2,
+   "top_hud_world": "2-1",
+   "transitions(frame,state,level,lives,score,coins,power)": [
+    [
+     0,
+     "play",
+     "1-4",
+     4,
+     33300,
+     7,
+     2
+    ],
+    [
+     103,
+     "axe",
+     "1-4",
+     4,
+     33300,
+     7,
+     2
+    ],
+    [
+     814,
+     "intro",
+     "2-1",
+     4,
+     48100,
+     7,
+     2
+    ],
+    [
+     964,
+     "play",
+     "2-1",
+     4,
+     48100,
+     7,
+     2
+    ]
+   ],
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  }
+ },
+ "gameover_w2": {
+  "instrumented": "lives preset to 1, score to 1234, Mario put at x=300 then dropped below the screen (fall death); everything after is the game: dying -> GAME OVER -> title -> Enter",
+  "transitions(frame,state,area,lives,score,coins)": [
+   [
+    0,
+    "play",
+    "main",
+    1,
+    1234,
+    12
+   ],
+   [
+    2,
+    "dying",
+    "main",
+    1,
+    1234,
+    12
+   ],
+   [
+    202,
+    "gameover",
+    "main",
+    0,
+    1234,
+    12
+   ],
+   [
+    502,
+    "title",
+    "main",
+    0,
+    1234,
+    12
+   ]
+  ],
+  "sounds": [
+   [
+    157,
+    "playMusic",
+    [
+     "death"
+    ]
+   ],
+   [
+    157,
+    "stopMusic",
+    []
+   ],
+   [
+    357,
+    "playMusic",
+    [
+     "game_over"
+    ]
+   ],
+   [
+    357,
+    "stopMusic",
+    []
+   ],
+   [
+    657,
+    "stopMusic",
+    []
+   ]
+  ],
+  "title_state": {
+   "x": 34,
+   "y": 194,
+   "vx": 0,
+   "vy": 0,
+   "g": false,
+   "pw": 0,
+   "vine": false,
+   "st": "title",
+   "ar": "main",
+   "t": 400,
+   "co": 12,
+   "sc": 1234,
+   "li": 0,
+   "dead": false,
+   "cam": 0
+  },
+  "top_after_gameover": 1234,
+  "new_game_after_enter": {
+   "frames_to_play": 148,
+   "state": {
+    "x": 34,
+    "y": 194,
+    "vx": 0,
+    "vy": 0,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 400,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 0
+   },
+   "levelId": "2-1",
+   "top": 1234
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  },
+  "gameover_screen_state": {
+   "x": 300,
+   "y": 250.44,
+   "vx": 0,
+   "vy": 0.438,
+   "g": false,
+   "pw": 0,
+   "vine": false,
+   "st": "gameover",
+   "ar": "main",
+   "t": 400,
+   "co": 0,
+   "sc": 1234,
+   "li": 0,
+   "dead": true,
+   "cam": 204
+  }
+ },
+ "gameover_nohash": {
+  "instrumented": "page opened WITHOUT #level; real Enter starts 1-1; then levelId set to 2-1 and showIntro() called (instrumented jump into World 2), lives preset to 1, score 1234, Mario dropped below the screen; the rest (dying, GAME OVER, title, Enter) is the game",
+  "transitions(frame,state,level,lives,score)": [
+   [
+    0,
+    "play",
+    "2-1",
+    1,
+    1234
+   ],
+   [
+    2,
+    "dying",
+    "2-1",
+    1,
+    1234
+   ],
+   [
+    202,
+    "gameover",
+    "2-1",
+    0,
+    1234
+   ],
+   [
+    502,
+    "title",
+    "1-1",
+    0,
+    1234
+   ]
+  ],
+  "after_enter": {
+   "state": "play",
+   "frame": 813,
+   "level": "1-1",
+   "area": "main",
+   "score": 0,
+   "coins": 0,
+   "lives": 3,
+   "time": 400,
+   "camX": 0,
+   "x": 34,
+   "y": 194,
+   "vx": 0,
+   "vy": 0,
+   "ground": true,
+   "power": 0,
+   "star": 0,
+   "invuln": 0,
+   "dead": false,
+   "crouch": false,
+   "enemies": [],
+   "items": []
+  },
+  "top": 1234,
+  "errors": {
+   "page_errors": [],
+   "failed_requests": []
+  }
+ },
+ "checkpoints": {
+  "instrumented": "put/tp() past the checkpoint tile (2-1: 98, 2-2: 82 in 'main', 2-3: 114; 2-4 has none), then SMB.game.killPlayer(false); the respawn is the game's own (intro screen, then beginLevel)",
+  "2-1": {
+   "area_at_start": "main",
+   "die_before_checkpoint": {
+    "respawn_x": 34,
+    "area": "main",
+    "lives": 5,
+    "time": 400,
+    "transitions": [
+     [
+      0,
+      "dying",
+      "main",
+      6,
+      0,
+      0
+     ],
+     [
+      200,
+      "intro",
+      "main",
+      5,
+      0,
+      0
+     ],
+     [
+      350,
+      "play",
+      "main",
+      5,
+      0,
+      0
+     ]
+    ]
+   },
+   "checkpointReached_after_tp": true,
+   "die_after_checkpoint": {
+    "respawn_x": 1570,
+    "respawn_tile": 98.1,
+    "area": "main",
+    "lives": 4,
+    "time": 400,
+    "transitions": [
+     [
+      0,
+      "dying",
+      "main",
+      5,
+      0,
+      0
+     ],
+     [
+      200,
+      "intro",
+      "main",
+      4,
+      0,
+      0
+     ],
+     [
+      350,
+      "play",
+      "main",
+      4,
+      0,
+      0
+     ]
+    ]
+   },
+   "die_again": {
+    "respawn_tile": 98.1,
+    "area": "main",
+    "lives": 3
+   },
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  },
+  "2-2": {
+   "area_at_start": "main",
+   "die_before_checkpoint": {
+    "respawn_x": 34,
+    "area": "intro",
+    "lives": 5,
+    "time": 400,
+    "transitions": [
+     [
+      0,
+      "dying",
+      "main",
+      6,
+      0,
+      0
+     ],
+     [
+      200,
+      "intro",
+      "main",
+      5,
+      0,
+      0
+     ],
+     [
+      350,
+      "play",
+      "intro",
+      5,
+      0,
+      0
+     ]
+    ]
+   },
+   "checkpointReached_after_tp": true,
+   "die_after_checkpoint": {
+    "respawn_x": 1314,
+    "respawn_tile": 82.1,
+    "area": "main",
+    "lives": 4,
+    "time": 400,
+    "transitions": [
+     [
+      0,
+      "dying",
+      "main",
+      5,
+      0,
+      0
+     ],
+     [
+      200,
+      "intro",
+      "main",
+      4,
+      0,
+      0
+     ],
+     [
+      350,
+      "play",
+      "main",
+      4,
+      0,
+      0
+     ]
+    ]
+   },
+   "die_again": {
+    "respawn_tile": 82.1,
+    "area": "main",
+    "lives": 3
+   },
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  },
+  "2-3": {
+   "area_at_start": "main",
+   "die_before_checkpoint": {
+    "respawn_x": 34,
+    "area": "main",
+    "lives": 5,
+    "time": 300,
+    "transitions": [
+     [
+      0,
+      "dying",
+      "main",
+      6,
+      0,
+      0
+     ],
+     [
+      200,
+      "intro",
+      "main",
+      5,
+      0,
+      0
+     ],
+     [
+      350,
+      "play",
+      "main",
+      5,
+      0,
+      0
+     ]
+    ]
+   },
+   "checkpointReached_after_tp": true,
+   "die_after_checkpoint": {
+    "respawn_x": 1826,
+    "respawn_tile": 114.1,
+    "area": "main",
+    "lives": 4,
+    "time": 300,
+    "transitions": [
+     [
+      0,
+      "dying",
+      "main",
+      5,
+      0,
+      0
+     ],
+     [
+      200,
+      "intro",
+      "main",
+      4,
+      0,
+      0
+     ],
+     [
+      350,
+      "play",
+      "main",
+      4,
+      0,
+      0
+     ]
+    ]
+   },
+   "die_again": {
+    "respawn_tile": 114.1,
+    "area": "main",
+    "lives": 3
+   },
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  },
+  "2-4": {
+   "area_at_start": "main",
+   "die_before_checkpoint": {
+    "respawn_x": 34,
+    "area": "main",
+    "lives": 5,
+    "time": 300,
+    "transitions": [
+     [
+      0,
+      "dying",
+      "main",
+      6,
+      0,
+      0
+     ],
+     [
+      200,
+      "intro",
+      "main",
+      5,
+      0,
+      0
+     ],
+     [
+      350,
+      "play",
+      "main",
+      5,
+      0,
+      0
+     ]
+    ]
+   },
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  }
+ },
+ "timeup": {
+  "instrumented": "game time preset to 3 (seconds) in 2-3; the rest is the game",
+  "transitions(frame,state,area,lives,score,coins)": [
+   [
+    0,
+    "play",
+    "main",
+    3,
+    0,
+    0
+   ],
+   [
+    70,
+    "dying",
+    "main",
+    3,
+    0,
+    0
+   ],
+   [
+    270,
+    "timeup",
+    "main",
+    2,
+    0,
+    0
+   ],
+   [
+    420,
+    "intro",
+    "main",
+    2,
+    0,
+    0
+   ],
+   [
+    570,
+    "play",
+    "main",
+    2,
+    0,
+    0
+   ]
+  ],
+  "after": {
+   "x": 34,
+   "y": 194,
+   "vx": 0,
+   "vy": 0,
+   "g": true,
+   "pw": 0,
+   "vine": false,
+   "st": "play",
+   "ar": "main",
+   "t": 300,
+   "co": 0,
+   "sc": 0,
+   "li": 2,
+   "dead": false,
+   "cam": 0
+  },
+  "sounds": [
+   [
+    223,
+    "playMusic",
+    [
+     "death"
+    ]
+   ],
+   [
+    223,
+    "stopMusic",
+    []
+   ],
+   [
+    573,
+    "stopMusic",
+    []
+   ],
+   [
+    723,
+    "playMusic",
+    [
+     "overworld"
+    ]
+   ],
+   [
+    723,
+    "stopMusic",
+    []
+   ]
+  ],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "hurry": {
+  "instrumented": "game time preset to 104 (just above the 100 s hurry-up threshold); sound calls read from SMB.Sound",
+  "2-2": {
+   "sounds": [
+    [
+     250,
+     "playMusic",
+     [
+      "hurry"
+     ]
+    ],
+    [
+     250,
+     "stopMusic",
+     []
+    ]
+   ],
+   "music_now": "hurry",
+   "time_now": 89,
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  },
+  "2-4": {
+   "sounds": [
+    [
+     247,
+     "playMusic",
+     [
+      "hurry"
+     ]
+    ],
+    [
+     247,
+     "stopMusic",
+     []
+    ]
+   ],
+   "music_now": "hurry",
+   "time_now": 89,
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  },
+  "2-1": {
+   "sounds": [
+    [
+     247,
+     "playMusic",
+     [
+      "hurry"
+     ]
+    ],
+    [
+     247,
+     "stopMusic",
+     []
+    ]
+   ],
+   "music_now": "hurry",
+   "time_now": 89,
+   "errors": {
+    "page_errors": [],
+    "failed_requests": [],
+    "console_errors": []
+   }
+  }
+ },
+ "hurry_realtime": {
+  "instrumented": "page in the normal real-time loop (no ?manual), real Enter to start; game time preset to 104 and invuln pinned, area entered with loadArea for 2-2; the music change is the game's own, read from SMB.Sound.musicName every 100 ms",
+  "2-1": {
+   "music_sequence(t_s,name,fast,time,state)": [
+    [
+     0.0,
+     "overworld",
+     false,
+     104,
+     "play"
+    ],
+    [
+     1.7,
+     "hurry",
+     false,
+     100,
+     "play"
+    ],
+    [
+     4.5,
+     "overworld_fast",
+     true,
+     93,
+     "play"
+    ]
+   ],
+   "errors": [],
+   "failed": []
+  },
+  "2-2": {
+   "music_sequence(t_s,name,fast,time,state)": [
+    [
+     0.0,
+     "underwater",
+     false,
+     104,
+     "play"
+    ],
+    [
+     1.6,
+     "hurry",
+     false,
+     100,
+     "play"
+    ],
+    [
+     4.5,
+     "underwater_fast",
+     true,
+     93,
+     "play"
+    ]
+   ],
+   "errors": [],
+   "failed": []
+  },
+  "2-3": {
+   "music_sequence(t_s,name,fast,time,state)": [
+    [
+     0.0,
+     "overworld",
+     false,
+     104,
+     "play"
+    ],
+    [
+     1.7,
+     "hurry",
+     false,
+     100,
+     "play"
+    ],
+    [
+     4.5,
+     "overworld_fast",
+     true,
+     93,
+     "play"
+    ]
+   ],
+   "errors": [],
+   "failed": []
+  },
+  "2-4": {
+   "music_sequence(t_s,name,fast,time,state)": [
+    [
+     0.0,
+     "castle",
+     false,
+     104,
+     "play"
+    ],
+    [
+     1.6,
+     "hurry",
+     false,
+     100,
+     "play"
+    ],
+    [
+     4.5,
+     "castle_fast",
+     true,
+     93,
+     "play"
+    ]
+   ],
+   "errors": [],
+   "failed": []
+  }
+ },
+ "pause_water": {
+  "instrumented": "2-2 'main' entered with loadArea; Enter = pause/resume (real press)",
+  "paused": {
+   "g.paused": true,
+   "y_change": 0.0,
+   "frame_advanced(60 steps)": 63
+  },
+  "resumed": {
+   "g.paused": false,
+   "state": {
+    "x": 50,
+    "y": 194,
+    "vx": 0,
+    "vy": 0,
+    "g": true,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 397,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 0
+   }
+  },
+  "sounds": [
+   {
+    "f": 215,
+    "k": "play",
+    "a": [
+     "pause"
+    ],
+    "muted": false,
+    "have": true
+   },
+   {
+    "f": 215,
+    "k": "pauseMusic",
+    "a": [],
+    "muted": false,
+    "have": null
+   },
+   {
+    "f": 278,
+    "k": "play",
+    "a": [
+     "pause"
+    ],
+    "muted": false,
+    "have": true
+   },
+   {
+    "f": 278,
+    "k": "resumeMusic",
+    "a": [],
+    "muted": false,
+    "have": null
+   }
+  ],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "clearscreen_enter": {
+  "instrumented": "2-4: SMB.game.nextLevel() called (what the game calls after Toad's text) to reach the cleared screen; Enter presses are real",
+  "state": "clearscreen",
+  "enter_at_+25f": "clearscreen",
+  "enter_at_~+180f_timer": {
+   "st": "clearscreen",
+   "timer": 417
+  },
+  "enter_at_~+215f": {
+   "st": "title",
+   "timer": 386
+  },
+  "title_score_top": 0,
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "level_hash": {
+  "2-1": {
+   "level": "2-1",
+   "area": "main",
+   "state": "play",
+   "lives": 3,
+   "time": 400
+  },
+  "2-2": {
+   "level": "2-2",
+   "area": "intro",
+   "state": "play",
+   "lives": 3,
+   "time": 400
+  },
+  "2-3": {
+   "level": "2-3",
+   "area": "main",
+   "state": "play",
+   "lives": 3,
+   "time": 300
+  },
+  "2-4": {
+   "level": "2-4",
+   "area": "main",
+   "state": "play",
+   "lives": 3,
+   "time": 300
+  },
+  "3-1": {
+   "level": "1-1",
+   "area": "main",
+   "state": "play",
+   "lives": 3,
+   "time": 400
+  },
+  "2-5": {
+   "level": "1-1",
+   "area": "main",
+   "state": "play",
+   "lives": 3,
+   "time": 400
+  },
+  "2-9": {
+   "level": "1-1",
+   "area": "main",
+   "state": "play",
+   "lives": 3,
+   "time": 400
+  }
+ }
+}

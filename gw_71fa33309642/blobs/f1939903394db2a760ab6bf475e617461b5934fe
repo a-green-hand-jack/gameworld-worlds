@@ -1,0 +1,9 @@
+#!/bin/bash
+# usage: suite_l2.sh BUILD_DIR OUT_DIR  -- all World 2 per-level probes (2-1..2-4) and the seams probe, five processes in parallel; each writes <OUT>/<name>/probes_*.json + screenshots
+B=$1; O=$2; P=/hutian/.venv/bin/python3; cd /hutian/repo; mkdir -p "$O"
+for n in l21 l22 l23 l24 seams; do
+  f=tools/probes_$n.py; [ $n = seams ] && f=tools/probes_seams.py
+  ( $P $f $B $O/$n > "$O/_log_$n.txt" 2>&1 || echo "FAILED $n" ) &
+done
+wait
+echo "HUTIAN_WAKE: suite_l2 done"

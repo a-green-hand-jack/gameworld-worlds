@@ -1,0 +1,1028 @@
+{
+ "1-1 main": {
+  "width_tiles": 212,
+  "enemy_counts": {
+   "goomba": 16,
+   "koopa": 1
+  },
+  "enemies": {
+   "goomba": [
+    [
+     22,
+     12
+    ],
+    [
+     40,
+     12
+    ],
+    [
+     51,
+     12
+    ],
+    [
+     52.5,
+     12
+    ],
+    [
+     80,
+     4
+    ],
+    [
+     82,
+     4
+    ],
+    [
+     97,
+     12
+    ],
+    [
+     98.5,
+     12
+    ],
+    [
+     114,
+     12
+    ],
+    [
+     115.5,
+     12
+    ],
+    [
+     124,
+     12
+    ],
+    [
+     125.5,
+     12
+    ],
+    [
+     128,
+     12
+    ],
+    [
+     129.5,
+     12
+    ],
+    [
+     174,
+     12
+    ],
+    [
+     175.5,
+     12
+    ]
+   ],
+   "koopa": [
+    [
+     107,
+     12
+    ]
+   ]
+  },
+  "contents": {
+   "coin": [
+    "16,9",
+    "23,9",
+    "22,5",
+    "94,5",
+    "106,9",
+    "109,9",
+    "112,9",
+    "129,5",
+    "130,5",
+    "170,9"
+   ],
+   "power": [
+    "21,9",
+    "78,9",
+    "109,5"
+   ],
+   "1up": [
+    "64,8"
+   ],
+   "coins": [
+    "94,9"
+   ],
+   "star": [
+    "101,9"
+   ]
+  },
+  "pipes": [
+   {
+    "x": 57,
+    "y": 9,
+    "dir": "down",
+    "to": {
+     "area": "coinroom"
+    }
+   }
+  ],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": {
+   "x": 198
+  }
+ },
+ "1-1 coinroom": {
+  "width_tiles": 16,
+  "enemy_counts": {},
+  "enemies": {},
+  "contents": {},
+  "pipes": [
+   {
+    "x": 13,
+    "y": 11,
+    "dir": "right",
+    "to": {
+     "area": "main",
+     "x": 163,
+     "exitPipe": true
+    }
+   }
+  ],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": null
+ },
+ "1-2 intro": {
+  "width_tiles": 32,
+  "enemy_counts": {},
+  "enemies": {},
+  "contents": {},
+  "pipes": [
+   {
+    "x": 10,
+    "y": 11,
+    "dir": "right",
+    "to": {
+     "area": "main"
+    }
+   }
+  ],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": null
+ },
+ "1-2 main": {
+  "width_tiles": 208,
+  "enemy_counts": {
+   "piranha": 6,
+   "goomba": 14,
+   "koopa": 3,
+   "redkoopa": 1
+  },
+  "enemies": {
+   "piranha": [
+    [
+     103,
+     10
+    ],
+    [
+     109,
+     9
+    ],
+    [
+     115,
+     11
+    ],
+    [
+     178,
+     10
+    ],
+    [
+     182,
+     10
+    ],
+    [
+     186,
+     10
+    ]
+   ],
+   "goomba": [
+    [
+     16,
+     12
+    ],
+    [
+     17,
+     11
+    ],
+    [
+     29,
+     12
+    ],
+    [
+     62,
+     12
+    ],
+    [
+     64,
+     12
+    ],
+    [
+     73,
+     4
+    ],
+    [
+     76,
+     8
+    ],
+    [
+     77.5,
+     8
+    ],
+    [
+     99,
+     12
+    ],
+    [
+     100.5,
+     12
+    ],
+    [
+     102,
+     12
+    ],
+    [
+     113,
+     12
+    ],
+    [
+     135,
+     8
+    ],
+    [
+     136.5,
+     8
+    ]
+   ],
+   "koopa": [
+    [
+     44,
+     12
+    ],
+    [
+     45.5,
+     12
+    ],
+    [
+     59,
+     12
+    ]
+   ],
+   "redkoopa": [
+    [
+     146,
+     12
+    ]
+   ]
+  },
+  "contents": {
+   "power": [
+    "10,9",
+    "69,8",
+    "150,8"
+   ],
+   "coin": [
+    "11,9",
+    "12,9",
+    "13,9",
+    "14,9"
+   ],
+   "coins": [
+    "29,8",
+    "73,8"
+   ],
+   "star": [
+    "46,7"
+   ],
+   "1up": [
+    "89,2"
+   ]
+  },
+  "pipes": [
+   {
+    "x": 103,
+    "y": 10,
+    "dir": "down",
+    "to": {
+     "area": "coinroom"
+    }
+   },
+   {
+    "x": 166,
+    "y": 8,
+    "dir": "right",
+    "to": {
+     "area": "exit",
+     "x": 3,
+     "exitPipe": true
+    }
+   },
+   {
+    "x": 178,
+    "y": 10,
+    "dir": "down",
+    "to": {
+     "level": "4-1"
+    }
+   },
+   {
+    "x": 182,
+    "y": 10,
+    "dir": "down",
+    "to": {
+     "level": "3-1"
+    }
+   },
+   {
+    "x": 186,
+    "y": 10,
+    "dir": "down",
+    "to": {
+     "level": "2-1"
+    }
+   }
+  ],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": null
+ },
+ "1-2 coinroom": {
+  "width_tiles": 16,
+  "enemy_counts": {},
+  "enemies": {},
+  "contents": {
+   "coins": [
+    "12,9"
+   ]
+  },
+  "pipes": [
+   {
+    "x": 13,
+    "y": 11,
+    "dir": "right",
+    "to": {
+     "area": "main",
+     "x": 115,
+     "exitPipe": true
+    }
+   }
+  ],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": null
+ },
+ "1-2 exit": {
+  "width_tiles": 32,
+  "enemy_counts": {
+   "piranha": 1
+  },
+  "enemies": {
+   "piranha": [
+    [
+     3,
+     11
+    ]
+   ]
+  },
+  "contents": {},
+  "pipes": [],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": {
+   "x": 22
+  }
+ },
+ "1-3 main": {
+  "width_tiles": 176,
+  "enemy_counts": {
+   "redkoopa": 3,
+   "goomba": 3,
+   "redparakoopa": 2
+  },
+  "enemies": {
+   "redkoopa": [
+    [
+     30,
+     4
+    ],
+    [
+     110,
+     6
+    ],
+    [
+     133,
+     12
+    ]
+   ],
+   "goomba": [
+    [
+     44,
+     3
+    ],
+    [
+     46,
+     3
+    ],
+    [
+     80,
+     4
+    ]
+   ],
+   "redparakoopa": [
+    [
+     74,
+     4
+    ],
+    [
+     114,
+     5
+    ]
+   ]
+  },
+  "contents": {
+   "power": [
+    "59,10"
+   ]
+  },
+  "pipes": [],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": {
+   "x": 152
+  }
+ },
+ "1-4 main": {
+  "width_tiles": 160,
+  "enemy_counts": {
+   "firebar": 7,
+   "toad": 1,
+   "flamegen": 1,
+   "bowser": 1
+  },
+  "enemies": {
+   "firebar": [
+    [
+     30,
+     10
+    ],
+    [
+     49,
+     6
+    ],
+    [
+     60,
+     6
+    ],
+    [
+     67,
+     6
+    ],
+    [
+     76,
+     9
+    ],
+    [
+     84,
+     9
+    ],
+    [
+     88,
+     4
+    ]
+   ],
+   "toad": [
+    [
+     153,
+     12
+    ]
+   ],
+   "flamegen": [
+    [
+     104,
+     8
+    ]
+   ],
+   "bowser": [
+    [
+     135,
+     9
+    ]
+   ]
+  },
+  "contents": {
+   "power": [
+    "30,6"
+   ],
+   "coin": [
+    "106,9",
+    "107,5",
+    "109,9",
+    "110,5",
+    "112,9",
+    "113,5"
+   ]
+  },
+  "pipes": [],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": {
+   "x0": 128,
+   "x1": 140,
+   "y": 10,
+   "chain": {
+    "x": 140,
+    "y": 9
+   }
+  },
+  "axe": {
+   "x": 141,
+   "y": 8
+  },
+  "flag": null
+ },
+ "2-1 main": {
+  "width_tiles": 224,
+  "enemy_counts": {
+   "piranha": 8,
+   "goomba": 16,
+   "koopa": 6,
+   "parakoopa": 3
+  },
+  "enemies": {
+   "piranha": [
+    [
+     46,
+     9
+    ],
+    [
+     74,
+     9
+    ],
+    [
+     103,
+     9
+    ],
+    [
+     115,
+     11
+    ],
+    [
+     122,
+     9
+    ],
+    [
+     126,
+     10
+    ],
+    [
+     130,
+     8
+    ],
+    [
+     176,
+     10
+    ]
+   ],
+   "goomba": [
+    [
+     24,
+     6
+    ],
+    [
+     42,
+     12
+    ],
+    [
+     43.5,
+     12
+    ],
+    [
+     59,
+     12
+    ],
+    [
+     60.5,
+     12
+    ],
+    [
+     68,
+     12
+    ],
+    [
+     69.5,
+     12
+    ],
+    [
+     71,
+     12
+    ],
+    [
+     87,
+     12
+    ],
+    [
+     88.5,
+     12
+    ],
+    [
+     90,
+     12
+    ],
+    [
+     103,
+     8
+    ],
+    [
+     116,
+     10
+    ],
+    [
+     120,
+     12
+    ],
+    [
+     162,
+     12
+    ],
+    [
+     163.5,
+     12
+    ]
+   ],
+   "koopa": [
+    [
+     32,
+     12
+    ],
+    [
+     33,
+     12
+    ],
+    [
+     55,
+     8
+    ],
+    [
+     66,
+     12
+    ],
+    [
+     137,
+     12
+    ],
+    [
+     185,
+     12
+    ]
+   ],
+   "parakoopa": [
+    [
+     151,
+     12
+    ],
+    [
+     169,
+     12
+    ],
+    [
+     171,
+     12
+    ]
+   ]
+  },
+  "contents": {
+   "power": [
+    "16,9",
+    "53,9",
+    "125,5",
+    "172,5"
+   ],
+   "1up": [
+    "28,5"
+   ],
+   "coin": {
+    "n": 19,
+    "first": [
+     "28,9",
+     "53,5",
+     "54,5"
+    ]
+   },
+   "star": [
+    "69,5"
+   ],
+   "vine": [
+    "83,5"
+   ],
+   "coins": [
+    "161,9"
+   ]
+  },
+  "pipes": [
+   {
+    "x": 103,
+    "y": 9,
+    "dir": "down",
+    "to": {
+     "area": "coinroom"
+    }
+   }
+  ],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": {
+   "x": 200
+  }
+ },
+ "2-1 cloud": {
+  "width_tiles": 96,
+  "enemy_counts": {},
+  "enemies": {},
+  "contents": {},
+  "pipes": [],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": null
+ },
+ "2-1 coinroom": {
+  "width_tiles": 16,
+  "enemy_counts": {},
+  "enemies": {},
+  "contents": {},
+  "pipes": [
+   {
+    "x": 13,
+    "y": 11,
+    "dir": "right",
+    "to": {
+     "area": "main",
+     "x": 115,
+     "exitPipe": true
+    }
+   }
+  ],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": null
+ },
+ "2-2 intro": {
+  "width_tiles": 32,
+  "enemy_counts": {},
+  "enemies": {},
+  "contents": {},
+  "pipes": [
+   {
+    "x": 10,
+    "y": 11,
+    "dir": "right",
+    "to": {
+     "area": "main"
+    }
+   }
+  ],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": null
+ },
+ "2-2 main": {
+  "width_tiles": 208,
+  "enemy_counts": {
+   "blooper": 7
+  },
+  "enemies": {
+   "blooper": [
+    [
+     22,
+     12
+    ],
+    [
+     46,
+     10
+    ],
+    [
+     55,
+     11
+    ],
+    [
+     71,
+     9
+    ],
+    [
+     83,
+     9
+    ],
+    [
+     94,
+     4
+    ],
+    [
+     105,
+     12
+    ]
+   ]
+  },
+  "contents": {},
+  "pipes": [
+   {
+    "x": 189,
+    "y": 7,
+    "dir": "right",
+    "to": {
+     "area": "exit",
+     "x": 3,
+     "exitPipe": true
+    }
+   }
+  ],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": null
+ },
+ "2-2 exit": {
+  "width_tiles": 32,
+  "enemy_counts": {
+   "piranha": 1
+  },
+  "enemies": {
+   "piranha": [
+    [
+     3,
+     11
+    ]
+   ]
+  },
+  "contents": {},
+  "pipes": [],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": {
+   "x": 22
+  }
+ },
+ "2-3 main": {
+  "width_tiles": 240,
+  "enemy_counts": {},
+  "enemies": {},
+  "contents": {
+   "power": [
+    "102,5"
+   ]
+  },
+  "pipes": [],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": null,
+  "axe": null,
+  "flag": {
+   "x": 225
+  }
+ },
+ "2-4 main": {
+  "width_tiles": 160,
+  "enemy_counts": {
+   "firebar": 6,
+   "toad": 1,
+   "podoboo": 2,
+   "flamegen": 1,
+   "bowser": 1
+  },
+  "enemies": {
+   "firebar": [
+    [
+     49,
+     9
+    ],
+    [
+     55,
+     5
+    ],
+    [
+     61,
+     9
+    ],
+    [
+     73,
+     9
+    ],
+    [
+     82,
+     6
+    ],
+    [
+     92,
+     10
+    ]
+   ],
+   "toad": [
+    [
+     153,
+     12
+    ]
+   ],
+   "podoboo": [
+    [
+     16,
+     12
+    ],
+    [
+     30,
+     12
+    ]
+   ],
+   "flamegen": [
+    [
+     98,
+     0
+    ]
+   ],
+   "bowser": [
+    [
+     135,
+     9
+    ]
+   ]
+  },
+  "contents": {
+   "power": [
+    "23,3"
+   ]
+  },
+  "pipes": [],
+  "lifts": [],
+  "firebars": [],
+  "triggers": [],
+  "opts": {},
+  "bridge": {
+   "x0": 128,
+   "x1": 140,
+   "y": 10,
+   "chain": {
+    "x": 140,
+    "y": 9
+   }
+  },
+  "axe": {
+   "x": 141,
+   "y": 8
+  },
+  "flag": null
+ }
+}

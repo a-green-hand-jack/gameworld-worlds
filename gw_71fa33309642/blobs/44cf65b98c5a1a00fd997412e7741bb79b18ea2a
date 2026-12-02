@@ -1,0 +1,41 @@
+"""Mute (M) edge cases in real time: is the level music back after un-muting when the music changed while muted?
+Scenarios: control (mute/unmute with no music change), hurry-up while muted, pipe to the coin room while muted.
+usage: probe_mute_music.py BUILD_DIR OUT_JSON   (SMB_BROWSER=firefox possible but Firefox here has no audio sink)"""
+import sys, os, json
+from playwright.sync_api import sync_playwright
+build, out = sys.argv[1], sys.argv[2]
+def mus(pg): return pg.evaluate("(()=>{const S=SMB.Sound,m=S.music;return {name:S.musicName, has_element:!!m, paused:m?m.paused:null, t:m?+m.currentTime.toFixed(2):null, muted:S.muted, state:SMB.game.state, area:SMB.game.area.name}})()")
+def new_game(b):
+    pg = b.new_page(viewport={'width': 512, 'height': 480}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('file://' + os.path.abspath(build) + '/index.html'); pg.wait_for_function('window.SMB && SMB.loaded', timeout=30000)
+    pg.keyboard.press('Enter', delay=80); pg.wait_for_function("SMB.game.state==='play'", timeout=10000); pg.wait_for_timeout(1200)
+    return pg, errs
+R = {}
+with sync_playwright() as p:
+    b = p.chromium.launch(args=['--no-sandbox'])
+    # A control
+    pg, e = new_game(b); a = {'before': mus(pg)}
+    pg.keyboard.press('KeyM', delay=80); pg.wait_for_timeout(500); a['muted'] = mus(pg)
+    pg.keyboard.press('KeyM', delay=80); pg.wait_for_timeout(1000); a['unmuted'] = mus(pg); R['A_control_mute_unmute'] = a; pg.close()
+    # B hurry-up while muted (time set to 102 = instrumentation)
+    pg, e = new_game(b); a = {'before': mus(pg)}
+    pg.keyboard.press('KeyM', delay=80); pg.evaluate("(()=>{const g=SMB.game;g.time=102;g.timeT=0;g.player.x=100;g.player.vx=0;})()")
+    pg.wait_for_timeout(3500); a['muted_after_hurry_tick'] = mus(pg)
+    pg.keyboard.press('KeyM', delay=80); pg.wait_for_timeout(3500); a['unmuted_3.5s_later'] = mus(pg); R['B_hurry_while_muted'] = a; R['B_page_errors'] = e; pg.close()
+    # B2 control: hurry-up not muted
+    pg, e = new_game(b); a = {}
+    pg.evaluate("(()=>{const g=SMB.game;g.time=102;g.timeT=0;g.player.x=100;g.player.vx=0;})()"); pg.wait_for_timeout(4500); a['after_4.5s'] = mus(pg); R['B2_hurry_not_muted'] = a; pg.close()
+    # C pipe to the coin room while muted
+    pg, e = new_game(b); a = {'before': mus(pg)}
+    pg.keyboard.press('KeyM', delay=80)
+    pg.evaluate("(()=>{const g=SMB.game,p=g.player,a=g.area; p.power=0;p.setSize();g.power=0; p.x=57*16+5; p.y=9*16-p.h; p.vx=0;p.vy=0;p.onGround=true; g.camX=p.x-80; a.enemyDefs.forEach((e,i)=>{a.spawned[i]=true;}); g.enemies=[];})()")
+    pg.wait_for_timeout(300); pg.keyboard.down('ArrowDown'); pg.wait_for_function("SMB.game.area.name==='coinroom' && SMB.game.state==='play'", timeout=8000); pg.keyboard.up('ArrowDown')
+    pg.wait_for_timeout(500); a['in_coinroom_muted'] = mus(pg)
+    pg.keyboard.press('KeyM', delay=80); pg.wait_for_timeout(2500); a['in_coinroom_unmuted_2.5s'] = mus(pg); R['C_pipe_while_muted'] = a; R['C_page_errors'] = e; pg.close()
+    # C2 control: pipe not muted
+    pg, e = new_game(b); a = {}
+    pg.evaluate("(()=>{const g=SMB.game,p=g.player,a=g.area; p.power=0;p.setSize();g.power=0; p.x=57*16+5; p.y=9*16-p.h; p.vx=0;p.vy=0;p.onGround=true; g.camX=p.x-80; a.enemyDefs.forEach((e,i)=>{a.spawned[i]=true;}); g.enemies=[];})()")
+    pg.wait_for_timeout(300); pg.keyboard.down('ArrowDown'); pg.wait_for_function("SMB.game.area.name==='coinroom' && SMB.game.state==='play'", timeout=8000); pg.keyboard.up('ArrowDown')
+    pg.wait_for_timeout(1500); a['in_coinroom'] = mus(pg); R['C2_pipe_not_muted'] = a; pg.close()
+    b.close()
+json.dump(R, open(out, 'w'), indent=1); print(json.dumps(R, indent=1))

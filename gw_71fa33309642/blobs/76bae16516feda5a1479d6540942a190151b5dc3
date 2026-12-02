@@ -1,0 +1,21 @@
+#!/bin/bash
+# usage: suite_p1.sh BUILD_DIR(w1) OUT_EVIDENCE_DIR   -- the 1-1 regression probes of build-2/3, same arguments each time
+B=$1; E=$2; P=/hutian/.venv/bin/python3; cd /hutian/repo
+run() { echo "[$(date +%T)] $*" ; "$@" > "$E/_log_$(basename "$2" .py)_$RANDOM.txt" 2>&1 || echo "FAILED: $*"; }
+mkdir -p "$E"
+run $P tools/measure_feel.py $B $E/feel
+run $P tools/probes_items.py $B $E/items
+run $P tools/probes_enemies.py $B $E/enemies
+run $P tools/probe_wallpit.py $B $E/enemies2
+run $P tools/probes_misc.py $B $E/misc
+run $P tools/probe_pipe.py $B $E/pipe
+run $P tools/probe_pipe4.py $B $E/pipe4
+run $P tools/probes_extra.py $B $E/extra playtests/build-3/win_1-1_bot.json
+run $P tools/probe_subframe.py $B $E/subframe.json
+run $P tools/probe_level_hash.py $B $E/level_hash.json
+run $P tools/audio_check.py $B $E/audio_check.json
+run $P tools/viewport_check.py $B $E/viewport
+run $P tools/panorama.py $B $E/layout
+run $P tools/probe_qblocks.py $B $E/qblocks
+run $P tools/realtime_check.py $B $E/realtime
+echo "HUTIAN_WAKE: suite_p1 done"

@@ -1,0 +1,19 @@
+"""List what each level area of a build defines (enemies by type with tile positions, block contents, pipes, lifts, firebars, triggers): dump of the level data, not play.
+usage: dump_level_objects.py BUILD_DIR OUT.json [levels]   e.g. 2-1,2-2"""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+B, OUT = sys.argv[1], sys.argv[2]
+levels = (sys.argv[3] if len(sys.argv) > 3 else "1-1,1-2,1-3,1-4,2-1,2-2,2-3,2-4").split(",")
+d = Drive(B, scale=1)
+res = {}
+for lv in levels:
+    for ar in d.js("Object.keys(SMB.LevelDefs['%s'].areas)" % lv):
+        res[lv + " " + ar] = d.js("""(()=>{const bb=SMB.LevelDefs['%s'].areas['%s'](); const b=bb.b||bb; const cnt={}; const pos={};
+          for(const e of b.enemies){cnt[e.type]=(cnt[e.type]||0)+1; (pos[e.type]=pos[e.type]||[]).push([e.x,e.y].concat(e.color?[e.color]:[]));}
+          const con={}; for(const k of Object.keys(b.contents)){const v=b.contents[k]; (con[v]=con[v]||[]).push(k);}
+          const strip=(o)=>JSON.parse(JSON.stringify(o));
+          return {width_tiles:b.w, enemy_counts:cnt, enemies:pos, contents:Object.fromEntries(Object.entries(con).map(([k,v])=>[k,v.length>12?{n:v.length,first:v.slice(0,3)}:v])), pipes:strip(b.pipes), lifts:strip(b.lifts), firebars:strip(b.firebars), triggers:strip(b.triggers), opts:strip(b.opts), bridge:b.bridge?strip(b.bridge):null, axe:b.axe?strip(b.axe):null, flag:b.flag||null}})()""" % (lv, ar))
+json.dump(res, open(OUT, "w"), indent=1)
+for k, v in res.items(): print(k, v["width_tiles"], v["enemy_counts"], "lifts", len(v["lifts"]), "firebars", len(v["firebars"]), "pipes", len(v["pipes"]), "contents", {a: (len(b) if isinstance(b, list) else b["n"]) for a, b in v["contents"].items()})
+d.close()

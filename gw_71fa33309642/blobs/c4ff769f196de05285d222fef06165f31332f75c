@@ -1,0 +1,26 @@
+"""Stitch the whole of 1-1 into one image (instrumentation: Mario is teleported along the level, camera forced, 2 frames per view).
+usage: panorama.py BUILD_DIR OUT_DIR"""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+from PIL import Image
+import io
+BUILD, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+d = Drive(BUILD, scale=1); d.start_game()
+W = d.js("SMB.game.area.pxWidth || SMB.game.area.width*16")
+shots = []; x = 0
+while x < W:
+    cam = min(x, W - 256)
+    d.js("(()=>{const g=SMB.game,p=g.player;p.invuln=9999;g.camX=%d;p.x=%d;p.y=194;p.vy=0;g.time=400;})()" % (cam, cam + 120))
+    d.step(2)
+    st = d.state()
+    img = Image.open(io.BytesIO(d.frame_png())).convert('RGB')
+    shots.append((cam, st['camX'], img)); x += 256
+pano = Image.new('RGB', (W, 240))
+for cam, real, img in shots: pano.paste(img, (int(round(real)), 0))
+pano.save(os.path.join(OUT, 'panorama_1-1.png'))
+# top half/bottom half strips of ~1024px for readability
+for i in range(0, W, 1024):
+    pano.crop((i, 0, min(i + 1024, W), 240)).resize((min(1024, W - i) * 2, 480), Image.NEAREST).save(os.path.join(OUT, 'pano_%04d.png' % i))
+json.dump({'width_px': W, 'views': [(c, r) for c, r, _ in shots], 'errors': d.errors, 'failed_count': len(d.failed)}, open(os.path.join(OUT, 'panorama.json'), 'w'))
+d.close()

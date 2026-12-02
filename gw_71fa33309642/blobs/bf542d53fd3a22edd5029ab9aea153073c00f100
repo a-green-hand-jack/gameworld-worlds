@@ -1,0 +1,85 @@
+// Reactive player bot for the SMB web remake. Injected into the page (?manual build). It only presses buttons
+// (SMB.Input.set) and steps frames (SMB.step); it reads tiles/enemies the way a player reads the screen.
+window.BOT = (function () {
+  const S = () => window.SMB;
+  let aWas = false, stuck = 0, retreat = 0, lastX = -1;
+  let seed = 1; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const cfg = { seed: 1, leadLo: 30, leadHi: 70, perTile: 11, pitLead: 22, wallLead: 10, enemyLead: 46, run: true, forceJump: null, holdA: true };
+  let wasGround = true, inited = false;
+  function decide() {
+    const g = S().game, p = g.player, a = g.area, I = S().Input;
+    if (!inited) { seed = cfg.seed; inited = true; }
+    if (p && p.onGround && !wasGround) cfg.enemyLead = cfg.leadLo + rnd() * (cfg.leadHi - cfg.leadLo);
+    if (p) wasGround = p.onGround;
+    if (!p || g.state !== 'play') { I.set('A', false); I.set('right', false); I.set('left', false); I.set('B', false); aWas = false; return; }
+    if (Math.abs(p.x - lastX) < 0.01) stuck++; else stuck = 0;
+    lastX = p.x;
+    if (stuck > 40 && retreat <= 0) { retreat = 50; stuck = 0; }
+    if (retreat > 0) { retreat--; I.set('right', false); I.set('left', true); I.set('B', true); I.set('A', false); aWas = false; return; }
+    I.set('left', false);
+    I.set('right', true); I.set('B', cfg.run);
+    const right = p.x + p.w;
+    const feetRow = Math.floor((p.y + p.h - 1) / 16);
+    let want = false;
+    // wall / step ahead: jump earlier the taller the obstacle
+    for (let dx = 0; dx <= 90; dx += 4) {
+      const c = Math.floor((right + dx) / 16);
+      let h = 0; while (a.solid(c, feetRow - h)) h++;
+      if (h > 0) { if (dx <= 12 + h * cfg.perTile) want = true; break; }
+    }
+    // pit ahead (ground column missing below the area floor row)
+    if (p.onGround) {
+      const fc = Math.floor((right + cfg.pitLead) / 16);
+      let ground = false;
+      if (a.solid(fc, feetRow + 1)) ground = true;
+      if (!ground) want = true;
+    }
+    // enemies ahead
+    for (const e of g.enemies) {
+      if (e.dead || e.dying) continue;
+      const dx = e.x - right;
+      if (dx > -4 && dx < cfg.enemyLead && Math.abs((e.y + e.h) - (p.y + p.h)) < 40) want = true;
+    }
+    if (cfg.forceJump) want = cfg.forceJump(g, p) || want;
+    if (p.onGround) {
+      if (want && !aWas) { I.set('A', true); aWas = true; } else { I.set('A', false); aWas = false; }
+    } else {
+      I.set('A', cfg.holdA && p.vy < 0 && aWas);
+    }
+  }
+  function snap() { const g = S().game, p = g.player; return p ? { f: g.frame, st: g.state, x: +p.x.toFixed(1), y: +p.y.toFixed(1), vx: +p.vx.toFixed(2), vy: +p.vy.toFixed(2), pw: p.power, sc: g.score, co: g.coins, li: g.lives, t: g.time, cam: g.camX, lv: g.levelId, ar: g.area && g.area.name } : { f: g.frame, st: g.state }; }
+  function _reset() { aWas = false; stuck = 0; retreat = 0; lastX = -1; wasGround = true; inited = false; }
+  return { cfg, decide, snap, _reset };
+})();
+
+// ---- search: many single-life attempts at full speed (update only, no drawing); returns the winning input log.
+window.BOT.search = function (opts) {
+  const SMBw = window.SMB, g = SMBw.game, I = SMBw.Input, B = window.BOT;
+  const names = ['left', 'right', 'down', 'B', 'A', 'start'];
+  const mask = () => names.reduce((m, n, i) => m | ((I.down[n] ? 1 : 0) << i), 0);
+  const maxAttempts = opts.attempts || 300, maxFrames = opts.maxFrames || 9000;
+  let best = null;
+  for (let at = 0; at < maxAttempts; at++) {
+    const s = opts.seed0 + at;
+    let t = s; const r = () => { t = (t * 1664525 + 1013904223) >>> 0; return t / 4294967296; };
+    const lo = 16 + r() * 34, hi = lo + 6 + r() * 40;
+    Object.assign(B.cfg, { seed: s, leadLo: lo, leadHi: hi, perTile: 8 + r() * 6, pitLead: 14 + r() * 16, enemyLead: lo, holdA: true });
+    B.reset();
+    g.toTitle(); I.down = {}; I.held = {}; I.prev = {};
+    I.down.start = true; g.update(); I.down.start = false; g.update();
+    let guard = 0; while (g.state !== 'play' && guard++ < 400) g.update();
+    const log = []; let f = 0, outcome = 'timeout'; const dbg = [];
+    while (f < maxFrames) {
+      B.decide(); log.push(mask()); g.update(); f++;
+      if (opts.debugFrom !== undefined && f >= opts.debugFrom && f < opts.debugFrom + 80) dbg.push(Object.assign(B.snap(), { in: mask() }));
+      if (g.state === 'flag') { outcome = 'flag'; break; }
+      if (g.state !== 'play') { outcome = g.state; break; }
+    }
+    if (outcome === 'flag') { best = { seed: s, attempt: at, frames: f, log, cfg: Object.assign({}, B.cfg), score: g.score, time: g.time }; break; }
+    if (opts.debugFrom !== undefined) return { dbg, outcome, f };
+    (B.hist = B.hist || []).push([s, outcome, Math.round(g.player.x / 16), f]);
+    if (!best || f > best.frames) best = best && best.outcome === 'flag' ? best : { seed: s, attempt: at, frames: f, outcome, log: null, x: g.player && g.player.x };
+  }
+  return best;
+};
+window.BOT.reset = function () { /* internals reset by re-creating closure state */ window.BOT._reset(); };

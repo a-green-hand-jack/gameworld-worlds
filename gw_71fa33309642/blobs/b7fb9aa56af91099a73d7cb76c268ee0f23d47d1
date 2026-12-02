@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Replayable playtest harness.
+
+Usage:
+  python3 tools/play.py --build DIR_OR_URL --out playtests/<build-id>/evidence --script script.json
+
+DIR_OR_URL: a directory holding the built game (served over http://127.0.0.1) or an http(s) URL.
+script.json: {"viewport":[w,h], "steps":[ ... ]} where a step is one of
+  {"wait": ms}
+  {"press": "Enter"}                      tap a key (down, 80 ms, up)
+  {"hold": ["ArrowRight","KeyX"], "ms": 1500}   hold keys together
+  {"down": "ArrowRight"} / {"up": "ArrowRight"}
+  {"shot": "name"}                        screenshot -> <out>/name.png
+  {"eval": "js expr", "as": "name"}       evaluate in page, result stored in log.json
+  {"burst": "name", "n": 6, "every": 250} n screenshots every ms (frame strip)
+Outputs: screenshots, video (video/*.webm), log.json (console, page errors, failed requests, eval results).
+"""
+import argparse, json, os, sys, threading, http.server, socketserver, functools, time
+from playwright.sync_api import sync_playwright
+
+
+def serve(directory):
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a, **k): pass
+    handler = functools.partial(Quiet, directory=directory)
+    srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), handler)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}/"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--build", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--script", required=True)
+    ap.add_argument("--headed-size", default=None)
+    a = ap.parse_args()
+    script = json.load(open(a.script))
+    os.makedirs(a.out, exist_ok=True)
+    srv = None
+    url = a.build
+    if "://" not in a.build:
+        srv, url = serve(os.path.abspath(a.build))
+    w, h = script.get("viewport", [1024, 768])
+    log = {"build": a.build, "url": url, "console": [], "pageerrors": [], "failed": [], "evals": {}, "steps": []}
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
+        ctx = b.new_context(viewport={"width": w, "height": h}, record_video_dir=os.path.join(a.out, "video"),
+                            record_video_size={"width": w, "height": h})
+        pg = ctx.new_page()
+        t0 = time.time()
+        stamp = lambda: round(time.time() - t0, 2)
+        pg.on("console", lambda m: log["console"].append([stamp(), m.type, m.text]))
+        pg.on("pageerror", lambda e: log["pageerrors"].append([stamp(), str(e)]))
+        pg.on("requestfailed", lambda r: log["failed"].append([stamp(), r.url, r.failure]))
+        pg.on("response", lambda r: log["failed"].append([stamp(), r.url, f"HTTP {r.status}"]) if r.status >= 400 else None)
+        pg.goto(url, wait_until="load")
+        for s in script["steps"]:
+            log["steps"].append([stamp(), s])
+            if "wait" in s: pg.wait_for_timeout(s["wait"])
+            elif "press" in s: pg.keyboard.down(s["press"]); pg.wait_for_timeout(80); pg.keyboard.up(s["press"])
+            elif "hold" in s:
+                for k in s["hold"]: pg.keyboard.down(k)
+                pg.wait_for_timeout(s["ms"])
+                for k in s["hold"]: pg.keyboard.up(k)
+            elif "down" in s: pg.keyboard.down(s["down"])
+            elif "up" in s: pg.keyboard.up(s["up"])
+            elif "shot" in s: pg.screenshot(path=os.path.join(a.out, s["shot"] + ".png"))
+            elif "eval" in s:
+                try: log["evals"][s.get("as", s["eval"])] = pg.evaluate(s["eval"])
+                except Exception as e: log["evals"][s.get("as", s["eval"])] = f"ERROR {e}"
+            elif "burst" in s:
+                for i in range(s["n"]):
+                    pg.screenshot(path=os.path.join(a.out, f'{s["burst"]}_{i:02d}.png')); pg.wait_for_timeout(s["every"])
+        ctx.close(); b.close()
+    json.dump(log, open(os.path.join(a.out, "log.json"), "w"), indent=1, default=str)
+    print(f"console={len(log['console'])} pageerrors={len(log['pageerrors'])} failed={len(log['failed'])}")
+    if srv: srv.shutdown()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,14 @@
+"""contact_sheet.py OUT.png [--cols N] [--scale S] img1.png img2.png ...  -- labelled grid of screenshots (label = file name without extension)"""
+import sys
+from PIL import Image, ImageDraw
+a = sys.argv[1:]; out = a.pop(0); cols = 3; sc = 0.5
+if '--cols' in a: i = a.index('--cols'); cols = int(a[i + 1]); del a[i:i + 2]
+if '--scale' in a: i = a.index('--scale'); sc = float(a[i + 1]); del a[i:i + 2]
+ims = [Image.open(p).convert('RGB') for p in a]
+w, h = int(ims[0].width * sc), int(ims[0].height * sc); L = 12
+rows = (len(ims) + cols - 1) // cols
+sheet = Image.new('RGB', (cols * w, rows * (h + L)), (30, 30, 30)); d = ImageDraw.Draw(sheet)
+for i, (im, p) in enumerate(zip(ims, a)):
+    x, y = (i % cols) * w, (i // cols) * (h + L)
+    sheet.paste(im.resize((w, h), Image.NEAREST), (x, y + L)); d.text((x + 2, y), p.rsplit('/', 1)[-1][:-4][:60], fill=(255, 255, 0))
+sheet.save(out)

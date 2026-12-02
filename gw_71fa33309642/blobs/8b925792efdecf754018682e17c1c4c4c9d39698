@@ -1,0 +1,1775 @@
+{
+ "start": {
+  "hud": {
+   "x": 34,
+   "y": 98,
+   "vx": 0,
+   "vy": 0,
+   "g": true,
+   "pw": 0,
+   "vine": false,
+   "st": "play",
+   "ar": "main",
+   "t": 300,
+   "co": 0,
+   "sc": 0,
+   "li": 3,
+   "dead": false,
+   "cam": 0
+  },
+  "music": "castle",
+  "time_limit": 300,
+  "area_width_px": 2560,
+  "enemies": [
+   [
+    "podoboo",
+    258,
+    248
+   ]
+  ],
+  "platforms": [
+   {
+    "kind": "up",
+    "x": 85.75,
+    "y": 9.81,
+    "w": 1.5
+   },
+   {
+    "kind": "down",
+    "x": 88.75,
+    "y": 10.19,
+    "w": 1.5
+   },
+   {
+    "kind": "horiz",
+    "x": 137.97,
+    "y": 6,
+    "w": 2
+   }
+  ],
+  "bridge": {
+   "x0": 128,
+   "x1": 140,
+   "y": 10,
+   "chain": {
+    "x": 140,
+    "y": 9
+   }
+  },
+  "axe": {
+   "x": 141,
+   "y": 8
+  },
+  "after_60f_right": {
+   "x": 97.16,
+   "y": 146,
+   "vx": 1.563,
+   "vy": 0,
+   "g": true,
+   "pw": 0,
+   "vine": false,
+   "st": "play",
+   "ar": "main",
+   "t": 298,
+   "co": 0,
+   "sc": 0,
+   "li": 3,
+   "dead": false,
+   "cam": 0
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "firebars": {
+  "instrumented": "none; read-only inspection of each firebar every frame (positions of its balls), screenshots with the camera moved to each bar",
+  "bars_at_start": [],
+  "count_in_level": 0,
+  "bars_alive_by_camX": [
+   [
+    0,
+    []
+   ],
+   [
+    600,
+    [
+     [
+      50,
+      10,
+      -0.03
+     ]
+    ]
+   ],
+   [
+    800,
+    [
+     [
+      50,
+      10,
+      -0.06
+     ],
+     [
+      56,
+      6,
+      -0.03
+     ],
+     [
+      62,
+      10,
+      -0.03
+     ]
+    ]
+   ],
+   [
+    1000,
+    [
+     [
+      56,
+      6,
+      -0.06
+     ],
+     [
+      62,
+      10,
+      -0.06
+     ],
+     [
+      74,
+      10,
+      -0.03
+     ]
+    ]
+   ],
+   [
+    1200,
+    [
+     [
+      74,
+      10,
+      -0.06
+     ],
+     [
+      83,
+      7,
+      -0.03
+     ]
+    ]
+   ],
+   [
+    1400,
+    [
+     [
+      83,
+      7,
+      -0.06
+     ],
+     [
+      93,
+      11,
+      0.03
+     ]
+    ]
+   ]
+  ],
+  "bar49_samples": 450,
+  "bar49_angle_step_rad_per_frame": -0.030649684425266548,
+  "bar49_period_frames": 204.99999999999818,
+  "bar49_dir(-1=ccw on screen)": -1,
+  "small_Mario_pinned_24px_left_of_bar49_centre": {
+   "hurt_within_frames": 90,
+   "state": {
+    "x": 762,
+    "y": 147.75,
+    "vx": 0,
+    "vy": 0.438,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "dying",
+    "ar": "main",
+    "t": 296,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": true,
+    "cam": 666
+   },
+   "bar_count_alive": 2
+  },
+  "big_Mario_pinned_24px_left_of_bar49_centre": {
+   "hurt_within_frames": 73,
+   "state": {
+    "x": 762,
+    "y": 147.75,
+    "vx": 0,
+    "vy": 0.438,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "transform",
+    "ar": "main",
+    "t": 297,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 666
+   },
+   "bar_count_alive": 2
+  },
+  "errors": {}
+ },
+ "firebar_shots": {
+  "screens": "l24_firebar_col{49,55,61,73,82,92}.png (Mario teleported to the left of each bar, invuln pinned)"
+ },
+ "podoboo": {
+  "instrumented": "none; read-only per-frame inspection with the camera on the first lava pit (cols 16..31), Mario kept away on the floor with invuln pinned",
+  "per_podoboo_column": {
+   "16": {
+    "frames_seen_on_screen": 700,
+    "apex_y_px": 76,
+    "apex_row": 4.8,
+    "jump_start_frames": [
+     24,
+     200,
+     376,
+     552
+    ],
+    "interval_frames": [
+     176,
+     176,
+     176
+    ]
+   }
+  },
+  "all_podoboo_defs_in_level": [
+   [
+    16,
+    12
+   ],
+   [
+    30,
+    12
+   ]
+  ],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "lifts": {
+  "instrumented": "Mario put on top of each lift (feet on the lift surface), then only real presses (none) - shows the carry; second part: real Right/Left steps off",
+  "lifts": [
+   {
+    "kind": "up",
+    "x": 85.75,
+    "y": 9.81,
+    "w": 1.5,
+    "speed": 1,
+    "range": 64
+   },
+   {
+    "kind": "down",
+    "x": 88.75,
+    "y": 10.19,
+    "w": 1.5,
+    "speed": 1,
+    "range": 64
+   },
+   {
+    "kind": "horiz",
+    "x": 137.97,
+    "y": 6,
+    "w": 2,
+    "speed": 1,
+    "range": 52.48
+   }
+  ],
+  "up": {
+   "start": {
+    "x": 1372,
+    "y": 157,
+    "w": 24,
+    "kind": "up"
+   },
+   "frames_riding_of_260": 208,
+   "trace(i,lift_x,lift_y,mario_x,mario_y,riding)": [
+    [
+     0,
+     1372,
+     156,
+     1378,
+     142.44,
+     false
+    ],
+    [
+     20,
+     1372,
+     136,
+     1378,
+     122,
+     true
+    ],
+    [
+     40,
+     1372,
+     116,
+     1378,
+     102,
+     true
+    ],
+    [
+     60,
+     1372,
+     96,
+     1378,
+     82,
+     true
+    ],
+    [
+     80,
+     1372,
+     76,
+     1378,
+     62,
+     true
+    ],
+    [
+     100,
+     1372,
+     56,
+     1378,
+     42,
+     true
+    ],
+    [
+     120,
+     1372,
+     36,
+     1378,
+     22,
+     true
+    ],
+    [
+     140,
+     1372,
+     16,
+     1378,
+     2,
+     true
+    ],
+    [
+     160,
+     1372,
+     -4,
+     1378,
+     -18,
+     true
+    ],
+    [
+     180,
+     1372,
+     241,
+     1378,
+     -17.75,
+     false
+    ],
+    [
+     200,
+     1372,
+     221,
+     1378,
+     70.56,
+     false
+    ],
+    [
+     220,
+     1372,
+     201,
+     1378,
+     160.56,
+     false
+    ],
+    [
+     240,
+     1372,
+     181,
+     1378,
+     167,
+     true
+    ]
+   ]
+  },
+  "down": {
+   "start": {
+    "x": 1420,
+    "y": 158,
+    "w": 24,
+    "kind": "down"
+   },
+   "frames_riding_of_260": 257,
+   "trace(i,lift_x,lift_y,mario_x,mario_y,riding)": [
+    [
+     0,
+     1420,
+     159,
+     1426,
+     143.44,
+     false
+    ],
+    [
+     20,
+     1420,
+     179,
+     1426,
+     165,
+     true
+    ],
+    [
+     40,
+     1420,
+     199,
+     1426,
+     185,
+     true
+    ],
+    [
+     60,
+     1420,
+     219,
+     1426,
+     205,
+     true
+    ],
+    [
+     80,
+     1420,
+     239,
+     1426,
+     225,
+     true
+    ],
+    [
+     100,
+     1420,
+     -6,
+     1426,
+     -20,
+     true
+    ],
+    [
+     120,
+     1420,
+     14,
+     1426,
+     0,
+     true
+    ],
+    [
+     140,
+     1420,
+     34,
+     1426,
+     20,
+     true
+    ],
+    [
+     160,
+     1420,
+     54,
+     1426,
+     40,
+     true
+    ],
+    [
+     180,
+     1420,
+     74,
+     1426,
+     60,
+     true
+    ],
+    [
+     200,
+     1420,
+     94,
+     1426,
+     80,
+     true
+    ],
+    [
+     220,
+     1420,
+     114,
+     1426,
+     100,
+     true
+    ],
+    [
+     240,
+     1420,
+     134,
+     1426,
+     120,
+     true
+    ]
+   ]
+  },
+  "horiz": {
+   "start": {
+    "x": 2207.847836135479,
+    "y": 96,
+    "w": 32,
+    "kind": "horiz"
+   },
+   "frames_riding_of_260": 259,
+   "trace(i,lift_x,lift_y,mario_x,mario_y,riding)": [
+    [
+     0,
+     2208.0,
+     96,
+     2217.85,
+     81.44,
+     false
+    ],
+    [
+     20,
+     2192.5,
+     96,
+     2202.37,
+     82,
+     true
+    ],
+    [
+     40,
+     2163.4,
+     96,
+     2173.26,
+     82,
+     true
+    ],
+    [
+     60,
+     2157.6,
+     96,
+     2167.49,
+     82,
+     true
+    ],
+    [
+     80,
+     2182.5,
+     96,
+     2192.39,
+     82,
+     true
+    ],
+    [
+     100,
+     2206.5,
+     96,
+     2216.33,
+     82,
+     true
+    ],
+    [
+     120,
+     2199.0,
+     96,
+     2208.91,
+     82,
+     true
+    ],
+    [
+     140,
+     2169.7,
+     96,
+     2179.55,
+     82,
+     true
+    ],
+    [
+     160,
+     2155.7,
+     96,
+     2165.54,
+     82,
+     true
+    ],
+    [
+     180,
+     2174.8,
+     96,
+     2184.68,
+     82,
+     true
+    ],
+    [
+     200,
+     2202.8,
+     96,
+     2212.66,
+     82,
+     true
+    ],
+    [
+     220,
+     2204.1,
+     96,
+     2213.93,
+     82,
+     true
+    ],
+    [
+     240,
+     2177.0,
+     96,
+     2186.89,
+     82,
+     true
+    ]
+   ]
+  },
+  "errors": {}
+ },
+ "lift_up_down_ride_natural": {
+  "instrumented": "put() Mario on the ledge left of the lifts (x=82*16, ground row), then real Right / A presses",
+  "col_top_rows_78_95": [
+   [
+    78,
+    2
+   ],
+   [
+    79,
+    2
+   ],
+   [
+    80,
+    2
+   ],
+   [
+    81,
+    2
+   ],
+   [
+    82,
+    2
+   ],
+   [
+    83,
+    10
+   ],
+   [
+    84,
+    null
+   ],
+   [
+    85,
+    null
+   ],
+   [
+    86,
+    null
+   ],
+   [
+    87,
+    null
+   ],
+   [
+    88,
+    null
+   ],
+   [
+    89,
+    null
+   ],
+   [
+    90,
+    null
+   ],
+   [
+    91,
+    null
+   ],
+   [
+    92,
+    10
+   ],
+   [
+    93,
+    2
+   ],
+   [
+    94,
+    2
+   ],
+   [
+    95,
+    2
+   ]
+  ],
+  "trace_every_15f(i,x,y,g,riding,lift_ys)": [
+   [
+    0,
+    1312.04,
+    132.63,
+    false,
+    null,
+    [
+     154,
+     166,
+     96
+    ]
+   ],
+   [
+    15,
+    1317.05,
+    146,
+    true,
+    null,
+    [
+     139,
+     181,
+     96
+    ]
+   ],
+   [
+    30,
+    1330.41,
+    146,
+    true,
+    null,
+    [
+     124,
+     196,
+     96
+    ]
+   ],
+   [
+    45,
+    1351.76,
+    151.94,
+    false,
+    null,
+    [
+     109,
+     211,
+     96
+    ]
+   ],
+   [
+    60,
+    1375.2,
+    211.94,
+    false,
+    null,
+    [
+     94,
+     226,
+     96
+    ]
+   ],
+   [
+    75,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    90,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    105,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    120,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    135,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    150,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    165,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    180,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    195,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    210,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ],
+   [
+    225,
+    1386.13,
+    243.44,
+    false,
+    null,
+    [
+     88,
+     232,
+     96
+    ]
+   ]
+  ],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "bowser_fire": {
+  "instrumented": "put() Fire Mario at the start of the bridge (col 128) (enemies left alone, natural spawn) (bridge x0=128 .. 140, Bowser at 135); B pressed for real every 12 frames; invuln pinned only while counting hits",
+  "bowser_present_after_put": [
+   [
+    2156,
+    130,
+    5,
+    "koopa"
+   ]
+  ],
+  "dying_at_frame": 64,
+  "hp_after_each_fireball_hit(i,hp)": [
+   [
+    18,
+    4
+   ],
+   [
+    29,
+    3
+   ],
+   [
+    40,
+    2
+   ],
+   [
+    50,
+    1
+   ],
+   [
+    64,
+    0
+   ]
+  ],
+  "max_flames_on_screen": 0,
+  "score_after": 5000,
+  "sounds": [
+   [
+    167,
+    "play",
+    [
+     "fireball"
+    ]
+   ],
+   [
+    179,
+    "play",
+    [
+     "fireball"
+    ]
+   ],
+   [
+    191,
+    "play",
+    [
+     "fireball"
+    ]
+   ],
+   [
+    203,
+    "play",
+    [
+     "fireball"
+    ]
+   ],
+   [
+    215,
+    "play",
+    [
+     "fireball"
+    ]
+   ],
+   [
+    227,
+    "play",
+    [
+     "fireball"
+    ]
+   ],
+   [
+    231,
+    "play",
+    [
+     "bowser_fall"
+    ]
+   ]
+  ],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "axe_bridge_toad": {
+  "instrumented": "put() small Mario on the bridge right of Bowser (col 138), then real Right presses; invuln pinned only until the axe",
+  "bowser_before": [
+   [
+    2160,
+    130,
+    5
+   ]
+  ],
+  "cs_start": 1413,
+  "cs_text": null,
+  "state_first_frames": {
+   "axe": 103,
+   "clearscreen": 814,
+   "title": 1414
+  },
+  "trace_every_20f(i,x,y,state,_,bridge_x1)": [
+   [
+    0,
+    2192.07,
+    146,
+    "play",
+    "",
+    140
+   ],
+   [
+    20,
+    2201.35,
+    146,
+    "play",
+    "",
+    140
+   ],
+   [
+    40,
+    2225.47,
+    146,
+    "play",
+    "",
+    140
+   ],
+   [
+    60,
+    2244,
+    134.38,
+    "play",
+    "",
+    140
+   ],
+   [
+    80,
+    2250.35,
+    85.63,
+    "play",
+    "",
+    140
+   ],
+   [
+    100,
+    2260.04,
+    104.06,
+    "play",
+    "",
+    140
+   ],
+   [
+    120,
+    2260.37,
+    117.56,
+    "axe",
+    "",
+    140
+   ],
+   [
+    140,
+    2260.37,
+    117.56,
+    "axe",
+    "",
+    140
+   ],
+   [
+    160,
+    2260.37,
+    117.56,
+    "axe",
+    "",
+    140
+   ],
+   [
+    180,
+    2260.37,
+    117.56,
+    "axe",
+    "",
+    140
+   ],
+   [
+    200,
+    2260.37,
+    117.56,
+    "axe",
+    "",
+    140
+   ],
+   [
+    220,
+    2260.37,
+    117.56,
+    "axe",
+    "",
+    140
+   ],
+   [
+    240,
+    2260.37,
+    117.56,
+    "axe",
+    "",
+    140
+   ],
+   [
+    260,
+    2264.82,
+    130,
+    "axe",
+    "",
+    140
+   ],
+   [
+    280,
+    2283.75,
+    130,
+    "axe",
+    "",
+    140
+   ],
+   [
+    300,
+    2314.19,
+    140.94,
+    "axe",
+    "",
+    140
+   ],
+   [
+    320,
+    2345.44,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    340,
+    2376.69,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    360,
+    2407.94,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    380,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    400,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    420,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    440,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    460,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    480,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    500,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    520,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    540,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    560,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    580,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    600,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    620,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    640,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    660,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    680,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    700,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    720,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    740,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    760,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    780,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    800,
+    2424,
+    194,
+    "axe",
+    "",
+    140
+   ],
+   [
+    820,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    840,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    860,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    880,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    900,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    920,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    940,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    960,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    980,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1000,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1020,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1040,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1060,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1080,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1100,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1120,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1140,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1160,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1180,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1200,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1220,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1240,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1260,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1280,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1300,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1320,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1340,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1360,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1380,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ],
+   [
+    1400,
+    2424,
+    194,
+    "clearscreen",
+    "",
+    140
+   ]
+  ],
+  "final": {
+   "x": 34,
+   "y": 98,
+   "vx": 0,
+   "vy": 0,
+   "g": false,
+   "pw": 0,
+   "vine": false,
+   "st": "title",
+   "ar": "main",
+   "t": 0,
+   "co": 0,
+   "sc": 14800,
+   "li": 3,
+   "dead": false,
+   "cam": 0
+  },
+  "events": [
+   {
+    "type": "axe",
+    "frame": 262,
+    "time": 296
+   },
+   {
+    "type": "allclear",
+    "frame": 973
+   }
+  ],
+  "sounds": [
+   [
+    217,
+    "play",
+    [
+     "jump_small"
+    ]
+   ],
+   [
+    262,
+    "stopMusic",
+    []
+   ],
+   [
+    266,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    270,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    274,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    278,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    282,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    286,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    290,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    294,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    298,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    302,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    306,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    310,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    314,
+    "play",
+    [
+     "break"
+    ]
+   ],
+   [
+    404,
+    "playMusic",
+    [
+     "world_clear"
+    ]
+   ],
+   [
+    404,
+    "stopMusic",
+    []
+   ],
+   [
+    973,
+    "stopMusic",
+    []
+   ],
+   [
+    1573,
+    "stopMusic",
+    []
+   ]
+  ],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "lava_and_pits": {
+  "instrumented": "put() into the lava pit of the first Podoboo room (col 20) and the pit before the bridge",
+  "lava_death_frames": 1,
+  "after": {
+   "x": 320,
+   "y": 210.19,
+   "vx": 0,
+   "vy": 2.188,
+   "g": false,
+   "pw": 0,
+   "vine": false,
+   "st": "dying",
+   "ar": "main",
+   "t": 300,
+   "co": 0,
+   "sc": 0,
+   "li": 3,
+   "dead": true,
+   "cam": 224
+  },
+  "errors": {}
+ }
+}

@@ -1,0 +1,316 @@
+"""World 2-2 (underwater) probes (build-6+): pipe intro, swim physics (stroke, sink, drag, surface limit), swim frames small/big/fire, fireballs under water,
+Bloopers, Cheep Cheeps (frenzy), underwater music calls, exit pipe -> stairs/flag.   usage: probes_l22.py BUILD OUT_DIR   (ONLY=a,b to run a subset)
+Level start = the game's own `#level=2-2` shortcut; `put` is an instrumented teleport (named in each result); inputs after it are real Input presses."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w2common import W2, runner
+BUILD, OUT = sys.argv[1:3]
+os.makedirs(OUT, exist_ok=True)
+R = {}
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
+want, guard = runner(R, os.path.join(OUT, 'probes_l22%s.json' % (('_' + '_'.join(sorted(ONLY))) if ONLY else '')), ONLY)
+
+def fresh():
+    P = W2(BUILD, '2-2', OUT); P.step(1); return P
+
+def fresh_main(clear=True, power=0, x=48, feet=120):
+    """natural arrival through the intro pipe, then an instrumented teleport (put) to a water spot; enemies optionally removed."""
+    P = fresh(); P.until("g.area.name==='main' && p.control", 900); P.step(30)
+    P.put(x, feet, power=power, clear=clear); P.js("SMB.game.player.onGround=false"); P.step(1)
+    return P
+
+def swimstate(P):
+    s = P.pl(); s['fi'] = P.P("p.frameIndex()"); return s
+
+@guard('intro')
+def _():
+    P = fresh(); out = {'hud': P.pl(), 'music_at_start': P.js("SMB.Sound.musicName")}
+    P.shot('l22_intro_start'); f0 = P.frame(); trace = []; n = 0
+    while n < 900 and P.pl()['ar'] == 'intro':
+        P.step(1); n += 1
+        if n % 30 == 0: s = P.pl(); trace.append((n, s['x'], s['y'], s['st'], s['t'], P.P("p.control"), P.P("p.pose||''")))
+        if n in (60, 120, 180): P.shot('l22_intro_%df' % n)
+    out['intro_frames_until_area_change'] = n; out['trace_every_30f'] = trace[:30]
+    out['events'] = [e for e in P.d.events() if e['frame'] >= f0][:20]
+    out['sounds'] = P.snd(f0)
+    P.step(2); out['arrival'] = swimstate(P); out['time_at_arrival'] = P.js("SMB.game.time")
+    P.shot('l22_arrival_0f'); P.step(30); P.shot('l22_arrival_30f'); P.step(60); P.shot('l22_arrival_90f')
+    out['after_90f'] = swimstate(P); out['music'] = P.js("SMB.Sound.musicName"); out['sounds_after'] = P.snd(f0)
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('swim')
+def _():
+    out = {'instrumented': 'put() Mario into open water at x=48 (feet y given), enemies removed; everything after is real A/Left/Right presses'}
+    # sink from rest, small Mario
+    P = fresh_main(feet=100); tr = []
+    for i in range(160):
+        P.step(1)
+        s = P.pl()
+        if i % 8 == 0: tr.append((i, s['y'], s['vy'], s['g']))
+        if s['g']: break
+    out['sink_from_feet100'] = {'frames': i + 1, 'trace_every_8f(i,y,vy,onGround)': tr, 'final': P.pl()}
+    # single stroke from rest in mid-water: peak and frames
+    P.put(48, 150, clear=True); P.js("SMB.game.player.onGround=false"); P.step(1); y0 = P.pl()['y']
+    P.hold(['A'], 1); tr = []; peak = y0; pk_i = 0
+    for i in range(90):
+        P.step(1); s = P.pl()
+        if s['y'] < peak: peak = s['y']; pk_i = i
+        if i % 6 == 0: tr.append((i, s['y'], s['vy']))
+    out['single_tap_from_y%s' % y0] = {'peak_y': peak, 'rise_px': round(y0 - peak, 1), 'frames_to_peak': pk_i, 'trace_every_6f(i,y,vy)': tr}
+    # A held for 120 frames from rest
+    P.put(48, 190, clear=True); P.js("SMB.game.player.onGround=false"); P.step(1); y0 = P.pl()['y']; P.down_('A'); ys = []
+    for i in range(120):
+        P.step(1); ys.append(P.pl()['y'])
+    P.up_('A'); out['A_held_120f'] = {'start_y': y0, 'min_y': min(ys), 'y_at_120': ys[-1], 'y_every_10f': ys[::10]}
+    # repeated taps at different intervals: net rise per second, min y
+    taps = {}
+    for iv in (6, 10, 14, 20, 30):
+        P.put(48, 190, clear=True); P.js("SMB.game.player.onGround=false"); P.step(1); ys = []
+        for i in range(240):
+            if i % iv == 0: P.d.set('A', True)
+            elif i % iv == 1: P.d.set('A', False)
+            P.step(1); ys.append(P.pl()['y'])
+        P.up_('A'); taps[iv] = {'min_y': min(ys), 'y_at_60': ys[59], 'y_at_120': ys[119], 'y_at_240': ys[-1], 'y_every_20f': ys[::20]}
+    out['repeated_taps_every_N_frames_from_feet190'] = taps
+    P.put(48, 190, clear=True); P.js("SMB.game.player.onGround=false"); P.step(1)
+    for i in range(240):
+        if i % 10 == 0: P.d.set('A', True)
+        elif i % 10 == 1: P.d.set('A', False)
+        P.step(1)
+        if i == 120: P.shot('l22_surface_taps10f_120f')
+    P.up_('A'); out['surface_min_y_with_taps_every_10f'] = taps[10]['min_y']; P.shot('l22_surface_taps10f_240f')
+    # horizontal: right from rest in water, release, and again left; and on the floor
+    P.put(48, 100, clear=True); P.js("SMB.game.player.onGround=false"); P.step(1)
+    P.down_('right'); tr = []
+    for i in range(90):
+        P.step(1); s = P.pl()
+        if i % 6 == 0: tr.append((i, s['x'], s['vx'], s['g']))
+        if s['g']: break
+    P.up_('right'); tr2 = []
+    for i in range(40):
+        P.step(1); s = P.pl()
+        if i % 4 == 0: tr2.append((i, s['x'], s['vx'], s['g']))
+    out['hold_right_in_water'] = tr; out['release_right'] = tr2
+    P.put(48, 208, clear=True); P.step(2); P.down_('right'); tr = []
+    for i in range(60):
+        P.step(1)
+        if i % 6 == 0: s = P.pl(); tr.append((i, s['x'], s['vx'], s['g']))
+    P.up_('right'); out['walk_right_on_floor'] = tr
+    P.step(30); P.down_('right', 'B'); tr = []
+    for i in range(60):
+        P.step(1)
+        if i % 6 == 0: s = P.pl(); tr.append((i, s['x'], s['vx'], s['g']))
+    P.up_('right', 'B'); out['walk_right_with_B_on_floor'] = tr
+    # jump on the floor in water (A): swim stroke from floor, any time
+    P.put(48, 208, clear=True); P.step(2); P.hold(['A'], 1); tr = []
+    for i in range(60):
+        P.step(1)
+        if i % 6 == 0: s = P.pl(); tr.append((i, s['y'], s['vy'], s['g']))
+    out['stroke_from_floor'] = tr
+    out['sounds'] = P.snd(0, kinds=('play',))[:12]
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('frames')
+def _():
+    out = {'instrumented': 'put() into open water; one A tap, then frame index (player.frameIndex(): 9,10,11 = swim) and screenshot per frame'}
+    for power, name in ((0, 'small'), (1, 'big'), (2, 'fire')):
+        P = fresh_main(power=power, feet=130 if power == 0 else 140); P.hold(['A'], 1); seq = []
+        for i in range(48):
+            P.step(1)
+            if i % 3 == 0:
+                seq.append((i, P.P("p.frameIndex()"), P.P("p.swimAnim")))
+            if i in (2, 6, 14, 22, 30, 40): P.shot('l22_swim_%s_%02df' % (name, i))
+        # sinking, then crouch
+        P.step(4); sink = [(P.P("p.frameIndex()")) for _ in range(1)]
+        out[name] = {'frame_idx_every_3f(i,frame,swimAnim)': seq, 'h': P.P("p.h")}
+        P.close()
+    return out
+
+@guard('fire_water')
+def _():
+    out = {'instrumented': 'put() Fire Mario into open water; B pressed for real; Blooper/Cheep placed by constructing the game\'s own enemy defs near Mario'}
+    P = fresh_main(power=2, feet=150); P.js("SMB.game.player.facing=1"); f0 = P.frame()
+    P.hold(['B'], 1); P.step(1); fb = []
+    for i in range(70):
+        P.step(1)
+        if i % 3 == 0: fb.append((i, P.js("SMB.game.fireballs.map(f=>[+f.x.toFixed(1),+f.y.toFixed(1)])")))
+    out['one_fireball_every_3f'] = fb
+    out['count_limit'] = []
+    for i in range(6):
+        P.hold(['B'], 1); P.step(5); out['count_limit'].append(P.js("SMB.game.fireballs.length"))
+    P.shot('l22_fireballs')
+    out['sounds'] = P.snd(f0, kinds=('play',))[:12]
+    # fireball kills a Blooper
+    P.put(48, 150, power=2, clear=True)
+    P.js("SMB.game.enemies.push(SMB.extraEnemies.blooper(SMB.game,{type:'blooper',x:Math.floor(SMB.game.player.x/16)+5,y:8}))"); P.step(1)
+    P.js("SMB.game.player.facing=1"); P.hold(['B'], 1); sc0 = P.pl()['sc']; k = 0
+    while k < 60 and P.js("SMB.game.enemies.filter(e=>!e.dying&&e.type!=='x').length") > 0:
+        P.step(1); k += 1
+    out['fireball_vs_blooper'] = {'frames_to_kill': k, 'score_delta': P.pl()['sc'] - sc0, 'enemies_left': P.js("SMB.game.enemies.length"), 'dead': P.pl()['dead']}
+    # fireball kills a swimming cheep
+    P.put(48, 150, power=2, clear=True)
+    P.js("SMB.game.enemies.push(SMB.extraEnemies.cheep(SMB.game,{type:'cheep',x:Math.floor(SMB.game.player.x/16)+6,y:8,color:'red'}))"); P.step(1)
+    P.js("SMB.game.player.facing=1"); P.hold(['B'], 1); sc0 = P.pl()['sc']; k = 0
+    while k < 80 and P.js("SMB.game.enemies.filter(e=>!e.dying).length") > 0:
+        P.step(1); k += 1
+    out['fireball_vs_cheep'] = {'frames_to_kill': k, 'score_delta': P.pl()['sc'] - sc0, 'dead': P.pl()['dead']}
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('drag')
+def _():
+    out = {'instrumented': 'put() into open water at feet y=60 (x=48); real Right press, then release while still swimming'}
+    P = fresh_main(feet=60); P.down_('right')
+    for i in range(30): P.step(1)
+    P.up_('right'); tr = []
+    for i in range(36):
+        P.step(1)
+        if i % 3 == 0: s = P.pl(); tr.append((i, s['x'], s['vx'], s['y'], s['g']))
+    out['release_right_in_the_air(i,x,vx,y,onGround)'] = tr
+    P.put(200, 60, clear=True); P.js("SMB.game.player.onGround=false"); P.down_('left')
+    tl = []
+    for i in range(30):
+        P.step(1)
+        if i % 5 == 0: s = P.pl(); tl.append((i, s['x'], s['vx']))
+    P.up_('left'); P.down_('right'); tt = []
+    for i in range(30):
+        P.step(1)
+        if i % 5 == 0: s = P.pl(); tt.append((i, s['x'], s['vx']))
+    P.up_('right')
+    out['hold_left_30f'] = tl; out['then_hold_right_30f(turn around)'] = tt
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('seaweed')
+def _():
+    out = {'instrumented': 'put() Mario on the sea floor left of the first seaweed (col 11); real Right press'}
+    P = fresh_main(feet=208, x=140)
+    out['solid_seaweed_tile_col11_rows10_12'] = [P.js("SMB.game.area.solid(11,%d)" % r) for r in (10, 11, 12)]
+    P.js("SMB.game.player.onGround=true"); P.down_('right'); tr = []
+    for i in range(70):
+        P.step(1)
+        if i % 7 == 0: s = P.pl(); tr.append((i, s['x'], s['y'], s['vx']))
+    P.up_('right'); out['walk_through_seaweed'] = tr; P.shot('l22_seaweed_walk')
+    P.close()
+    # fireball through the seaweed column
+    P = fresh_main(power=2, feet=208, x=140); P.js("SMB.game.player.onGround=true; SMB.game.player.facing=1"); P.hold(['B'], 1); fb = []
+    for i in range(40):
+        P.step(1)
+        if i % 3 == 0: fb.append((i, P.js("SMB.game.fireballs.map(f=>[+f.x.toFixed(1),+f.y.toFixed(1)])")))
+    out['fireball_along_floor_every_3f'] = fb
+    out['errors'] = P.errs(); P.close(); return out
+
+@guard('fire_kills')
+def _():
+    out = {'instrumented': 'put() Fire Mario on the sea floor (x=48); a Blooper/Cheep built from the game\'s own enemy constructors is placed 5 tiles right at floor height; B pressed for real'}
+    for kind, spec in (('blooper', "SMB.extraEnemies.blooper(SMB.game,{type:'blooper',x:Math.floor(SMB.game.player.x/16)+6,y:12})"),
+                       ('red_cheep', "SMB.extraEnemies.cheep(SMB.game,{type:'cheep',x:Math.floor(SMB.game.player.x/16)+6,y:12,color:'red'})"),
+                       ('grey_cheep', "SMB.extraEnemies.cheep(SMB.game,{type:'cheep',x:Math.floor(SMB.game.player.x/16)+6,y:12,color:'grey'})")):
+        P = fresh_main(power=2, feet=208, x=48); P.js("SMB.game.player.onGround=true; SMB.game.player.facing=1; SMB.game.player.invuln=0")
+        P.js("SMB.game.enemies.push(%s)" % spec); P.step(1)
+        pos0 = P.js("SMB.game.enemies.map(e=>[e.type,Math.round(e.x),Math.round(e.y)])"); sc0 = P.pl()['sc']; k = 0; f0 = P.frame()
+        for i in range(120):
+            if i % 14 == 0: P.d.set('B', True)
+            elif i % 14 == 1: P.d.set('B', False)
+            P.step(1)
+            if P.js("SMB.game.enemies.filter(e=>!e.dying).length") == 0: break
+        P.up_('B')
+        out[kind] = {'enemy_before': pos0, 'frames_until_none_alive': i + 1, 'score_delta': P.pl()['sc'] - sc0, 'dead': P.pl()['dead'], 'sounds': P.snd(f0, kinds=('play',))[:8]}
+        P.close()
+    out['errors'] = 'see above'; return out
+
+@guard('blooper')
+def _():
+    out = {'instrumented': 'put() Mario (invulnerable only in the trace run) near the first Blooper (tile 22,12); the level\'s own enemies stay'}
+    P = fresh(); P.until("g.area.name==='main' && p.control", 900); P.step(10)
+    out['bloopers_in_level_at_start'] = P.js("SMB.game.enemies.map(e=>[e.type,Math.round(e.x),Math.round(e.y)])")
+    P.put(18 * 16, 150, inv=2000); P.js("SMB.game.player.onGround=false"); tr = []; f0 = P.frame()
+    for i in range(480):
+        P.step(1)
+        if i % 8 == 0:
+            b = P.js("SMB.game.enemies.filter(e=>e.type==='blooper').slice(0,1).map(e=>[Math.round(e.x),+e.y.toFixed(1),e.phase,e.speed,e.facing])")
+            s = P.pl(); tr.append((i, s['x'], s['y'], b[0] if b else None))
+        if i in (20, 60, 100, 140): P.shot('l22_blooper_%03df' % i)
+    out['trace_every_8f(i,marioX,marioY,blooper[x,y,phase,speed,facing])'] = tr[:60]
+    ys = [t[3][1] for t in tr if t[3]]
+    out['blooper_y_min_max'] = (min(ys), max(ys)) if ys else None
+    P.close()
+    # touching hurts / kills; from above is not a stomp
+    for pw, nm in ((0, 'small'), (1, 'big')):
+        P = fresh(); P.until("g.area.name==='main' && p.control", 900); P.step(10)
+        P.js("SMB.game.enemies=SMB.game.enemies.filter(e=>false)")
+        P.js("SMB.game.enemies.push(SMB.extraEnemies.blooper(SMB.game,{type:'blooper',x:20,y:8}))"); 
+        P.put(20 * 16 - 2, 100, power=pw); P.js("SMB.game.player.onGround=false; SMB.game.player.vy=1.5"); f0 = P.frame(); r = []
+        for i in range(60):
+            P.step(1)
+            st = P.pl(); b = P.js("SMB.game.enemies.map(e=>[Math.round(e.x),Math.round(e.y)])")
+            if i % 5 == 0: r.append((i, st['y'], st['vy'], st['pw'], st['dead'], b[0] if b else None))
+        out['land_on_blooper_from_above_%s' % nm] = {'trace(i,y,vy,power,dead,blooper)': r, 'events': [e for e in P.d.events() if e['frame'] >= f0][:8], 'score': P.pl()['sc']}
+        P.close()
+    out['errors'] = 'see per-run'; return out
+
+@guard('cheeps')
+def _():
+    out = {'instrumented': 'put() Mario (invulnerable) so the camera edge is at tile 80+ where the frenzy begins; nothing else changed'}
+    P = fresh(); P.until("g.area.name==='main' && p.control", 900); P.step(10)
+    P.put(86 * 16, 100, inv=5000, clear=True); P.js("SMB.game.player.onGround=false"); sp = []; f0 = P.frame(); seen = {}
+    for i in range(900):
+        P.d.set('A', i % 24 == 0)
+        P.step(1)
+        for e in P.js("SMB.game.enemies.filter(e=>e.type==='cheep'||e.type==='blooper').map((e,k)=>[e.type,e.color||'',Math.round(e.x),Math.round(e.y),+e.vx.toFixed(2)])"):
+            pass
+        cur = P.js("SMB.game.enemies.filter(e=>e.frenzy).map(e=>[e.color,Math.round(e.x),Math.round(e.y),+e.vx.toFixed(2)])")
+        if i % 30 == 0: sp.append((i, len(cur), cur))
+        if i in (60, 150, 300): P.shot('l22_cheeps_%03df' % i)
+    P.up_('A')
+    out['frenzy_cheeps_alive(i,count,[color,x,y,vx])_every_30f'] = sp[:30]
+    out['camera_x_end'] = P.js("SMB.game.camX"); out['errors'] = P.errs(); P.close(); return out
+
+@guard('exit')
+def _():
+    out = {'instrumented': 'put() Mario in the water 20 px left of the exit pipe mouth (189,7) with feet at y=124; real Right press only (no strokes); then everything after the pipe is real input'}
+    P = fresh(); P.until("g.area.name==='main' && p.control", 900); P.step(10)
+    P.put(2992, 124, clear=True, inv=0); P.js("SMB.game.player.onGround=false"); f0 = P.frame()
+    P.shot('l22_exit_approach'); P.down_('right'); n = 0; tr = []
+    while n < 200 and P.pl()['ar'] == 'main':
+        s = P.pl(); P.step(1); n += 1
+        if n % 5 == 0: tr.append((n, s['x'], round(s['y'] + 14, 1), s['vy'], s['st']))
+    P.up_('right', 'A'); out['frames_in_main'] = n; out['trace'] = tr[:20]
+    out['events'] = [e for e in P.d.events() if e['frame'] >= f0][:8]; out['sounds'] = P.snd(f0)
+    P.step(5); out['arrival'] = P.pl(); P.shot('l22_exit_arrival'); out['music'] = P.js("SMB.Sound.musicName")
+    out['exit_area_enemies'] = P.js("SMB.game.enemies.map(e=>[e.type,Math.round(e.x),Math.round(e.y),e.state||e.phase||''])")
+    out['exit_area_hazards'] = P.js("SMB.game.hazards.map(h=>h.type)")
+    n = 0
+    while n < 300 and P.pl()['st'] != 'play': P.step(1); n += 1
+    out['frames_until_control_in_exit'] = n; out['exit_state'] = P.pl(); P.shot('l22_exit_emerged'); out['music_exit'] = P.js("SMB.Sound.musicName")
+    pir = []
+    for i in range(120):
+        P.step(1)
+        if i % 10 == 0: pir.append((i, P.js("SMB.game.enemies.map(e=>[e.type,Math.round(e.x),Math.round(e.y),e.state||e.phase||''])"), P.pl()['x'], P.pl()['dead']))
+    out['piranha_while_mario_stands_at_pipe(i,enemies,marioX,dead)'] = pir; P.shot('l22_exit_stand_120f')
+    # walk right over the stairs with real inputs, jump at the top
+    P.down_('right'); fr = []; n = 0; fl = None
+    while n < 600 and P.pl()['ar'] == 'exit' and P.pl()['st'] == 'play':
+        P.step(1); n += 1
+        s = P.pl()
+        if s['g'] and n % 4 == 0 and s['x'] > 40: P.d.set('A', True)
+        elif n % 4 == 2: P.d.set('A', False)
+        if n % 20 == 0: fr.append((n, s['x'], s['y'], s['pw'], s['dead']))
+        if n % 60 == 0: P.shot('l22_exit_walk_%03d' % n)
+        pl_dead = s['dead']
+        if pl_dead: break
+    P.up_('right', 'A'); out['walk_to_flag(n,x,y,power,dead)'] = fr; out['state_after_walk'] = P.pl()
+    out['events_after'] = [e for e in P.d.events() if e['frame'] >= f0][-12:]
+    P.close(); return out
+
+@guard('exit_window')
+def _():
+    out = {'instrumented': 'put() Mario at x=2992 (20 px left of the pipe mouth at col 189, rows 7-8, y 112..144) with feet at various y; Right held until the pipe starts or 40 frames, no strokes; Mario may land on the ledge at feet y=144 and walk on; area reloaded between tries with the game\'s own loadArea'}
+    P = fresh(); P.until("g.area.name==='main' && p.control", 900); P.step(10); res = []
+    for feet in range(100, 164, 4):
+        P.js("SMB.game.loadArea('2-2','main',{x:185,drop:true}); SMB.game.state='play'")
+        P.put(2992, feet, clear=True); P.js("SMB.game.player.onGround=false; SMB.game.player.control=true"); P.down_('right'); got = False; fm = None
+        for i in range(40):
+            P.step(1)
+            if P.pl()['st'] == 'pipe' or P.pl()['ar'] != 'main': got = True; break
+        P.up_('right'); res.append((feet, got, i + 1, P.pl()['st']))
+    out['feet_y,entered,frames,state'] = res
+    out['errors'] = P.errs(); P.close(); return out

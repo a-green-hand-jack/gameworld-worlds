@@ -1,0 +1,113 @@
+"""World 1-3 probes: lifts (motion, riding), red Paratroopas (flight, stomp), checkpoint at col 66, time. build dir, out dir."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+P = Probe(sys.argv[1], '1-3', sys.argv[2]); R = P.R
+
+R['start'] = P.S() | {}
+R['start'] = {k: R['start'][k] for k in ('state', 'level', 'area', 'time', 'lives', 'x', 'y', 'power')}
+P.shot('w3_start')
+
+# lifts: motion of each lift over 480 frames (Mario stands at the start, nothing touched)
+lifts0 = P.js("SMB.game.platforms.map(l=>({kind:l.kind,x:l.x,y:l.y,w:l.w,range:l.range}))")
+samples = [[] for _ in lifts0]
+for f in range(0, 481, 6):
+    pos = P.js("SMB.game.platforms.map(l=>[l.x,l.y])")
+    for i, q in enumerate(pos): samples[i].append([f, round(q[0], 1), round(q[1], 1)])
+    P.step(6)
+R['lifts'] = [{'def': l, 'x_min': min(s[1] for s in samples[i]), 'x_max': max(s[1] for s in samples[i]), 'y_min': min(s[2] for s in samples[i]), 'y_max': max(s[2] for s in samples[i]),
+               'samples_every_6f': samples[i][:40]} for i, l in enumerate(lifts0)]
+
+# horizontal lift: Mario dropped 6 px above it; is he carried? (instrumented placement)
+P.js("""(()=>{const g=SMB.game,p=g.player,l=g.platforms[1]; g.camX=l.x-100; p.x=l.x+16; p.y=l.y-p.h-6; p.vx=0; p.vy=0; p.onGround=false; p.riding=null; })()""")
+P.step(3); rows = []
+for f in range(0, 200, 10):
+    rows.append(P.js("(()=>{const g=SMB.game,p=g.player,l=g.platforms[1]; return {f:%d, px_minus_lx:+(p.x-l.x).toFixed(2), riding:p.riding===l, state:g.state}})()" % f)); P.step(10)
+R['ride_horizontal'] = {'rows': rows, 'always_riding': all(r['riding'] for r in rows), 'px_minus_lx_values': sorted({r['px_minus_lx'] for r in rows})}
+P.shot('w3_on_horizontal_lift')
+P.js("""(()=>{const g=SMB.game,p=g.player,l=g.platforms[1]; g.camX=l.x-100; p.x=l.x+16; p.y=l.y-p.h-1; p.vx=0; p.vy=0; p.onGround=false; p.riding=null;})()"""); P.step(10)
+P.d.set('A', True); P.step(3); P.d.set('A', False); up = P.js("SMB.game.player.y"); P.step(70)
+R['lift_jump'] = {'y_after_3f': up, 'riding_again_after_70f': P.js("!!SMB.game.player.riding"), 'state': P.js("SMB.game.state")}
+
+# vertical lift ridden while it rises (instrumented placement; the natural-play version is the replay of tools/beam_ride.py's log, see report)
+P.close(); P = Probe(sys.argv[1], '1-3', sys.argv[2])
+while P.js("SMB.game.platforms[0].y") < 223: P.step(1)
+P.js("""(()=>{const g=SMB.game,p=g.player,l=g.platforms[0]; g.camX=l.x-100; p.x=l.x+16; p.y=l.y-p.h-6; p.vx=0; p.vy=0; p.onGround=false; p.riding=null; })()""")
+rows = []; lost = None
+for i in range(140):
+    P.step(1)
+    r = P.js("(()=>{const g=SMB.game,p=g.player,l=g.platforms[0]; return {i:%d, feet_minus_lift:+(p.y+p.h-l.y).toFixed(2), lift_dy:+l.dy.toFixed(2), lift_y:+l.y.toFixed(1), riding:!!p.riding, state:g.state}})()" % i)
+    if i < 8 or i % 5 == 0 or not r['riding']: rows.append(r)
+    if i > 8 and not r['riding'] and lost is None:
+        lost = r
+        P.shot('w3_vertical_lift_lost_riding')
+        for k in range(14): P.step(1)
+        P.shot('w3_vertical_lift_fell_through')
+        break
+R['ride_vertical_up'] = {'rows': rows, 'lost_riding_at': lost}
+
+# Paratroopas (fresh page so the enemies come from their definitions; Mario is pinned in the air out of the way)
+P.close(); P = Probe(sys.argv[1], '1-3', sys.argv[2]); R2 = {}
+def pin(x, y): P.js("(()=>{const p=SMB.game.player; p.x=%f; p.y=%f; p.vx=0; p.vy=0; p.invuln=9999; p.onGround=false; SMB.game.time=Math.max(SMB.game.time,200);})()" % (x, y))
+P.js("SMB.game.camX = 74*16-130"); 
+rows = []
+for f in range(0, 420, 6):
+    pin(74 * 16 - 126, 40)
+    s = P.js("SMB.game.enemies.filter(e=>/koopa/.test(e.type||'')&&!e.dead).map(e=>[e.type,+e.x.toFixed(1),+e.y.toFixed(1),!!e.fly,!!e.wings,e.state])")
+    rows.append([f, s]); P.step(6)
+ys = [r[1][0][2] for r in rows if r[1]]
+R2['paratroopa_74_4'] = {'present_samples': len(ys), 'y_min': min(ys) if ys else None, 'y_max': max(ys) if ys else None, 'x_values': sorted({r[1][0][1] for r in rows if r[1]}), 'samples_every_6f': rows[:30]}
+P.shot('w3_paratroopa_flying')
+def para():
+    return P.js("(()=>{const e=SMB.game.enemies.find(e=>/koopa/.test(e.type||'')&&!e.dead); return e&&{t:e.type,x:+e.x.toFixed(1),y:+e.y.toFixed(1),state:e.state,fly:!!e.fly,wings:!!e.wings,vx:e.vx,vy:e.vy,ground:e.onGround}})()")
+def drop_on(label):
+    e = para(); s0 = P.S()
+    if e is None: return {'enemy_before': None, 'note': 'no koopa left to stomp'}
+    P.js("""(()=>{const g=SMB.game,p=g.player,e=g.enemies.find(e=>/koopa/.test(e.type||'')&&!e.dead); p.x=e.x+1; p.y=e.y-p.h-10; p.vx=0; p.vy=3.2; p.onGround=false; p.invuln=0; p.riding=null; g.camX=Math.max(0,p.x-100);})()""")
+    hit = None
+    for i in range(40):
+        P.step(1); s = P.S()
+        if s['score'] != s0['score'] or s['state'] != 'play': hit = i + 1; break
+    return {'enemy_before': e, 'score_gain': P.S()['score'] - s0['score'], 'frames_to_stomp': hit, 'enemy_after': para(), 'mario_state': P.S()['state']}
+R2['stomp_1'] = drop_on('1'); P.step(8); P.shot('w3_paratroopa_stomped_once')
+R2['walks_after_stomp_1'] = [para() for _ in range(1)]
+# let the koopa land and walk, then stomp it again
+P.js("SMB.game.player.invuln=9999"); pin(74 * 16 - 126, 40); trk = []
+for i in range(12):
+    P.step(5); trk.append([5 * (i + 1), para()]); pin(74 * 16 - 126, 40)
+R2['walk_after_stomp_track'] = trk
+R2['stomp_2'] = drop_on('2'); P.step(6); P.shot('w3_paratroopa_stomped_twice')
+R['paratroopa'] = R2
+
+# side contact with a red Paratroopa: small Mario dies / big shrinks (fresh page)
+P.close(); P = Probe(sys.argv[1], '1-3', sys.argv[2])
+P.js("SMB.game.camX = 74*16-130"); pin(74 * 16 - 126, 40); P.step(30)
+e = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.fly&&!e.dead); return e&&{x:e.x,y:e.y}})()")
+P.js("(()=>{const g=SMB.game,p=g.player,e=g.enemies.find(e=>e.fly&&!e.dead); p.x=e.x-p.w+3; p.y=e.y+4; p.vx=0; p.vy=0; p.invuln=0; p.onGround=false;})()")
+hit = None
+for i in range(20):
+    P.step(1); s = P.S()
+    if s['state'] != 'play' or s['power'] != 0 or s['dead']: hit = (i + 1, s['state'], s['power']); break
+R['paratroopa_side_contact'] = {'koopa': e, 'result_frame_state_power': hit}
+P.shot('w3_paratroopa_side_hit')
+
+# checkpoint: before col 66 -> dying respawns at the start; after col 66 -> respawn at col 66
+def die_by_pit(x_col):
+    P.tp(x_col * 16, clear_enemies=True)
+    P.js("SMB.game.player.y=232; SMB.game.player.vy=2")
+    n = P.step_until('dying', 60); m = P.step_until('intro', 600) if P.S()['state'] != 'play' else 0
+    P.step_until('play', 800); P.step(2)
+    return P.S()
+P.close(); P = Probe(sys.argv[1], '1-3', sys.argv[2])
+s = die_by_pit(30)
+R['checkpoint'] = {'die_at_col_30': {k: s[k] for k in ('x', 'camX', 'lives', 'time', 'state', 'area')}}
+P.tp(70 * 16, clear_enemies=True); P.step(5)
+R['checkpoint']['flag_after_col_70'] = P.js("SMB.game.checkpointReached")
+P.js("SMB.game.player.y=232; SMB.game.player.vy=2"); P.step_until('dying', 60); P.step_until('play', 900); P.step(2)
+s = P.S()
+R['checkpoint']['die_after_col_66'] = {k: s[k] for k in ('x', 'camX', 'lives', 'time', 'state', 'area')}
+P.shot('w3_checkpoint_respawn')
+P.d.sounds()
+R['console_errors'] = [c for c in P.d.console if c[0] in ('error', 'warning')]; R['page_errors'] = P.d.errors; R['failed_requests'] = P.d.failed
+P.R = R; P.save('probes_w3.json'); P.close()
+print(json.dumps(R, default=str)[:3000])

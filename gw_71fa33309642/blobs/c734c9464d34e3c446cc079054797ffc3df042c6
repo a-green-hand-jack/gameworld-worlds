@@ -1,0 +1,50 @@
+"""Shared helpers for the World 2 probes (build-6 and later). Teleports (`put`) are instrumentation and are named as such in the results;
+everything that follows a teleport is the game's own code driven by real Input presses."""
+import os, sys, json, traceback
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+
+
+class W2(Probe):
+    def put(self, x, feet, power=None, inv=0, clear=False, cam=None):
+        """Mario at pixel x with his feet at pixel y `feet` (instrumented teleport); camera follows."""
+        if power is not None:
+            self.js("SMB.game.player.power=%d; SMB.game.player.setSize(); SMB.game.power=%d" % (power, power))
+        self.js("""(()=>{const g=SMB.game,p=g.player; p.x=%f; p.y=%f-p.h; p.vx=0; p.vy=0; p.onGround=true; p.riding=null; p.invuln=%d; p.vine=null;
+          g.camX=%s; %s for(const k of ['left','right','A','B','down','up']) SMB.Input.set(k,false);})()""" % (
+            x, feet, inv, ('Math.max(g.camX,Math.min(g.area.pxWidth-256,p.x-96))' if cam is None else str(cam)), ('g.enemies=[];g.items=[];g.fireballs=[];g.area.spawned=g.area.spawned.map(()=>true);' if clear else '')))
+        self.step(2)
+    def hold(self, buttons, n):
+        for b in buttons: self.d.set(b, True)
+        self.step(n)
+        for b in buttons: self.d.set(b, False)
+    def down_(self, *b):
+        for x in b: self.d.set(x, True)
+    def up_(self, *b):
+        for x in b: self.d.set(x, False)
+    def P(self, expr): return self.js("(()=>{const g=SMB.game,p=g.player; return %s;})()" % expr)
+    def pl(self):
+        return self.P("({x:+p.x.toFixed(2),y:+p.y.toFixed(2),vx:+p.vx.toFixed(3),vy:+p.vy.toFixed(3),g:p.onGround,pw:p.power,vine:!!p.vine,st:g.state,ar:g.area.name,t:g.time,co:g.coins,sc:g.score,li:g.lives,dead:!!p.dead,cam:g.camX})")
+    def snd(self, since=0, kinds=('play', 'playMusic', 'stopMusic', 'setFast')):
+        return [(s['f'], s['k'], s['a'][:1]) for s in self.d.sounds() if s['f'] >= since and s['k'] in kinds]
+    def frame(self): return self.js("SMB.game.frame")
+    def until(self, cond_js, maxf=600):
+        n = 0
+        while n < maxf and not self.P(cond_js): self.step(1); n += 1
+        return n
+    def errs(self): return {'page_errors': list(self.d.errors), 'failed_requests': list(self.d.failed), 'console_errors': [c for c in self.d.console if c[0] in ('error', 'warning')][:10]}
+
+
+def runner(R, outjson, only):
+    def want(*names): return not only or any(n in only for n in names)
+    def guard(name):
+        def deco(fn):
+            if not want(name): return fn
+            try: R[name] = fn()
+            except Exception as e:
+                R[name] = {'error': repr(e), 'tb': traceback.format_exc()[-1200:]}
+                print('FAILED', name, e, flush=True)
+            json.dump(R, open(outjson, 'w'), indent=1, default=str)
+            return fn
+        return deco
+    return want, guard

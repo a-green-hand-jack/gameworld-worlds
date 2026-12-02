@@ -1,0 +1,28 @@
+"""Can small Mario get onto each pipe by a jump from a standstill right next to it? (jump with A held, then right pressed 10 frames later.)
+Mario is placed next to the pipe on the ground = instrumentation. usage: probe_pipe4.py BUILD_DIR OUT_DIR"""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+BUILD, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+d = Drive(BUILD, scale=2); d.start_game()
+pipes = [{'col': 28, 'h': 2}, {'col': 38, 'h': 3}, {'col': 46, 'h': 4}, {'col': 57, 'h': 4}]  # the four pipes of 1-1 (cols/heights read from the panorama)
+R = {'pipes_found': pipes, 'tries': []}
+for p in pipes:
+    for hold_right_delay in (6, 14):
+        d.js("(()=>{const g=SMB.game,p=g.player; p.power=0;p.setSize(); p.invuln=99999; g.time=400; p.x=%d*16-p.w-0.5; p.y=208-p.h; p.vx=0;p.vy=0;p.onGround=true; p.facing=1;"
+             "g.camX=Math.max(0,p.x-100); g.enemies=[]; g.items=[]; g.area.enemyDefs.forEach((e,i)=>g.area.spawned[i]=true);})()" % p['col'])
+        d.step(3)
+        d.set('A', True); d.step(1)
+        top_y = 208 - p['h'] * 16; ok = False; best_y = 999
+        for i in range(70):
+            if i == hold_right_delay: d.set('right', True)
+            if i == 48: d.set('A', False)
+            d.step(1); s = d.state(); best_y = min(best_y, s['y'])
+            if s['ground'] and s['x'] > p['col'] * 16 - 2 and abs(s['y'] - (top_y - 14)) < 2: ok = True
+        d.set('right', False); d.set('A', False)
+        R['tries'].append({'col': p['col'], 'height_tiles': p['h'], 'right_after_frames': hold_right_delay, 'stood_on_top': ok, 'highest_y_reached': best_y, 'y_when_standing_on_top': top_y - 14})
+        if p['h'] == 4 and hold_right_delay == 14: d.shot(os.path.join(OUT, 'pipe4_col%d_%s.png' % (p['col'], 'ontop' if ok else 'failed')))
+        d.step(30)
+R['page_errors'] = d.errors
+json.dump(R, open(os.path.join(OUT, 'probe_pipe4.json'), 'w'), indent=1)
+d.close()

@@ -1,0 +1,17 @@
+#!/bin/bash
+# usage: suite_w1.sh BUILD_DIR(w1) OUT_EVIDENCE_DIR CAMPAIGN_LOG  -- World 1 level probes
+B=$1; E=$2; C=$3; P=/hutian/.venv/bin/python3; cd /hutian/repo
+run() { echo "[$(date +%T)] $*" ; "$@" > "$E/_log_$(basename "$2" .py)_$RANDOM.txt" 2>&1 || echo "FAILED: $*"; }
+mkdir -p "$E/w2" "$E/w3" "$E/w4" "$E/facing" "$E/endwall" "$E/ceiling"
+run $P tools/probe_lifts.py $B 1-3 $E/w3/probe_lifts_1-3.json
+run $P tools/probe_lifts.py $B 1-2 $E/w2/probe_lifts_1-2.json
+run $P tools/probe_lift_wrap.py $B $E/w2/probe_lift_wrap.json
+run $P tools/probes_w3.py $B $E/w3
+run $P tools/probe_para2.py $B $E/w3
+run $P tools/probes_w2.py $B $E/w2
+run $P tools/probe_facing.py $B $E/facing
+run $P tools/probe_endwall.py $B $E/endwall
+run $P tools/probe_ceiling.py $B $E/ceiling
+run $P tools/probe_firebar_star.py $B $E/w4
+run $P tools/probes_w4.py $B $E/w4 $C
+echo "HUTIAN_WAKE: suite_w1 done"

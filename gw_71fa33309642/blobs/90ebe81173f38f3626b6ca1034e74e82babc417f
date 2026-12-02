@@ -1,0 +1,5 @@
+#!/bin/bash
+# usage: campaign_w12_sample.sh BUILD_DIR CAMPAIGN_LOG OUT_DIR -- replay of the World 1+2 campaign with a per-frame sample in World 2 (level, area, x, feet y, riding, state, power, platforms, water); no state edit
+B=$1; C=$2; O=$3; cd /hutian/repo
+/hutian/.venv/bin/python3 tools/replay_log.py --build $B --log $C --out $O --tag cw12s --every 120 --no-gif --sample "(g.levelId&&g.levelId[0]==='2')?[g.levelId,g.area.name,+g.player.x.toFixed(1),+(g.player.y+g.player.h).toFixed(1),!!g.player.riding,g.state,g.player.power,(g.platforms||[]).map(p=>[p.kind,+p.x.toFixed(0),+p.y.toFixed(0)]).slice(0,4),!!g.area.def.water,g.player.onGround?1:0]:null"
+echo "HUTIAN_WAKE: campaign_w12 sample replay done"

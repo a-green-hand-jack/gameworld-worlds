@@ -1,0 +1,49 @@
+"""Beam-search a keyboard-input log that plays one level (instrumented build copy with SMB.__rng, see tools/smb_search.js).
+usage: beam_level.py INSTR_BUILD OUT.json LEVEL [--width W] [--len L] [--prefix PREFIX.json] [--god]
+Starts at #level=LEVEL from the title (or replays PREFIX.json first = input log of earlier levels), searches to the level end.
+Output: {"level":..,"log_rle":[[mask,n],..], ...}. Re-play on the unmodified build with tools/replay_log.py before using it as evidence."""
+import sys, os, json, time, argparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+def rle(log):
+    out = []
+    for m in log:
+        if out and out[-1][0] == m: out[-1][1] += 1
+        else: out.append([m, 1])
+    return out
+def unrle(r): return [m for m, n in r for _ in range(n)]
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("build"); ap.add_argument("out"); ap.add_argument("level")
+    ap.add_argument("--width", type=int, default=80); ap.add_argument("--len", type=int, default=8)
+    ap.add_argument("--prefix", default=None); ap.add_argument("--depth", type=int, default=600)
+    ap.add_argument("--hash", default=None)
+    a = ap.parse_args()
+    d = Drive(a.build, hash_=a.hash or ("#level=" + a.level), scale=1)
+    d.pg.add_script_tag(path=os.path.join(HERE, "smb_search.js"))
+    d.js("SRCH.muteAll(); SRCH.startGame()")
+    prefix = []
+    if a.prefix:
+        prefix = unrle(json.load(open(a.prefix))["log_rle"])
+        d.js("SRCH.applyLog(%s)" % json.dumps(prefix))
+        # idle until the level is playable
+        d.js("(()=>{const g=SMB.game; let n=0; SRCH.setMask(0); while(g.state!=='play' && n++<3000) g.update(); return n;})()")
+    st = d.js("SRCH.trace()")
+    print("start", st, flush=True)
+    t0 = time.time()
+    prog = []
+    res = d.js("(()=>{ const log=[]; const r = SRCH.beam({width:%d, L:%d, maxDepth:%d, progress:10, progressLog: window.__prog = []}); return r; })()" % (a.width, a.len, a.depth))
+    print("beam", {k: v for k, v in res.items() if k != 'log'}, "wall", round(time.time() - t0, 1), flush=True)
+    prog = d.js("window.__prog")
+    out = {"level": a.level, "ok": res.get("ok"), "why": res.get("why"), "width": a.width, "L": a.len, "prefix_frames": len(prefix),
+           "frames_searched": len(res.get("log", [])), "final_state": res.get("state"), "progress": prog}
+    if res.get("ok"):
+        out["log_rle"] = rle(prefix + [0] * 0)  # placeholder, replaced below
+        # the log to keep = prefix log + idle frames inserted + searched log; recompute idle count
+        idle = d.js("0")
+        out["search_rle"] = rle(res["log"])
+    json.dump(out, open(a.out, "w"))
+    d.close()

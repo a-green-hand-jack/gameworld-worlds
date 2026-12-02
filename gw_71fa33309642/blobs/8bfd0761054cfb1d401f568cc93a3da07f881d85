@@ -1,0 +1,67 @@
+"""Lift probe (instrumented: Mario is placed above a lift and falls onto it). For every lift of the level, at many lift phases and drop heights,
+does Mario land and ride, or fall through? Result split by the lift's vertical speed sign (rising / falling / level).
+usage: probe_lifts.py BUILD LEVEL OUT [area]"""
+import sys, os, json, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+build, level, out = sys.argv[1:4]
+P = Probe(build, level, out)
+if level == '1-2':
+    n = 0
+    while P.S()['area'] != 'main' and n < 1200: P.step(1); n += 1
+    P.step_until('play', 200)
+R = {'level': level, 'start': {k: P.S()[k] for k in ('state', 'area', 'frame')}}
+lifts = P.js("SMB.game.platforms.map((l,i)=>({i,kind:l.kind,x:l.x,y:l.y,w:l.w}))")
+R['lifts'] = lifts
+random.seed(5)
+rows = []
+for l in lifts:
+    i = l['i']
+    vertical = l['kind'] in ('vert', 'up', 'down', 'fall')
+    for trial in range(36 if vertical else 12):
+        want = (-1 if trial % 2 == 0 else 1) if l['kind'] in ('vert',) else 0
+        for _ in range(random.randint(1, 30)): P.step(1)
+        if want:
+            g = 0
+            while g < 400 and P.js("SMB.game.platforms[%d].dy" % i) * want < 0.5: P.step(1); g += 1
+        P.js("(()=>{const g=SMB.game; if(g.state!=='play'||g.player.dead){} })()")
+        if P.S()['state'] != 'play':
+            P.close(); P = Probe(build, level, out)
+            if level == '1-2':
+                n = 0
+                while P.S()['area'] != 'main' and n < 1200: P.step(1); n += 1
+                P.step_until('play', 200)
+        h = random.choice([2, 6, 12, 24, 40])
+        info = P.js("""(()=>{const g=SMB.game,p=g.player,l=g.platforms[%d]; g.camX=Math.max(0,l.x-100); p.x=l.x+l.w/2-p.w/2; p.y=l.y-p.h-%d; p.vx=0; p.vy=0; p.onGround=false; p.riding=null; p.invuln=0; p.power=0; p.setSize(); p.y=l.y-p.h-%d;
+          for(const k of ['left','right','A','B','down']) SMB.Input.set(k,false); return {dy:l.dy, ly:l.y}})()""" % (i, h, h))
+        landed = False; frames = 0
+        for f in range(60):
+            P.step(1); frames += 1
+            if P.js("(()=>{const p=SMB.game.player; return !!p.riding})()"): landed = True; break
+            if P.js("SMB.game.state") != 'play': break
+        # then check it keeps riding for 20 frames
+        kept = None
+        if landed:
+            ok = True
+            for f in range(20):
+                P.step(1)
+                if not P.js("!!SMB.game.player.riding"): ok = False; break
+            kept = ok
+        rows.append({'lift': i, 'kind': l['kind'], 'dy': round(info['dy'], 2), 'height': h, 'landed': landed, 'frames': frames, 'kept_riding_20f': kept})
+R['trials'] = rows
+def agg(sel):
+    r = [t for t in rows if sel(t)]
+    return {'n': len(r), 'landed': sum(t['landed'] for t in r)} if r else {'n': 0}
+R['by_kind_and_direction'] = {}
+for l in lifts:
+    k = l['kind']
+    R['by_kind_and_direction']['%s#%d' % (k, l['i'])] = {
+        'rising(dy<-0.2)': agg(lambda t: t['lift'] == l['i'] and t['dy'] < -0.2),
+        'falling(dy>0.2)': agg(lambda t: t['lift'] == l['i'] and t['dy'] > 0.2),
+        'level(|dy|<=0.2)': agg(lambda t: t['lift'] == l['i'] and abs(t['dy']) <= 0.2)}
+R['rising_by_height'] = {h: agg(lambda t, h=h: t['dy'] < -0.2 and t['height'] == h) for h in (2, 6, 12, 24, 40)}
+R['falling_by_height'] = {h: agg(lambda t, h=h: t['dy'] > 0.2 and t['height'] == h) for h in (2, 6, 12, 24, 40)}
+R['page_errors'] = P.d.errors
+json.dump(R, open(os.path.join(out, 'probe_lifts_%s.json' % level), 'w'), indent=1)
+print(json.dumps({k: R[k] for k in ('by_kind_and_direction', 'rising_by_height', 'falling_by_height')}, indent=1))
+P.close()

@@ -1,0 +1,71 @@
+"""Deterministic lift landing grid (instrumented: the lift is put at a chosen phase / height, Mario is dropped on it from 2..40 px; no keys).
+For every lift of the level: 'up'/'down' lifts at 44 heights over the whole loop, 'vert' / 'horiz' lifts at 24 phases of the cycle; per phase 5 drop heights.
+A trial: does Mario land on THAT lift (p.riding === that lift) within 60 frames; the other up/down lift(s) are parked 3000 px to the side for the trial (instrumentation) so that trials do not depend on each other; and does he keep riding for 40 more frames? A trial ends early if his feet pass the screen bottom.
+usage: probe_lifts_grid.py BUILD LEVEL OUT.json   (compare two builds with tools/compare_grid.py)"""
+import sys, os, json, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+build, level, out = sys.argv[1:4]
+P = Probe(build, level, os.path.dirname(os.path.abspath(out)) or '.')
+if level == '1-2':
+    n = 0
+    while P.S()['area'] != 'main' and n < 1200: P.step(1); n += 1
+    P.step_until('play', 200)
+lifts = P.js("SMB.game.platforms.map((l,i)=>({i,kind:l.kind,x:l.x,y:l.y,w:l.w,range:l.range,x0:l.x0,y0:l.y0,speed:l.speed}))")
+JS = r"""((i, setup, h) => {
+  const g = SMB.game, p = g.player, l = g.platforms[i];
+  const others = setup.kind === 'ud' ? g.platforms.filter(o => o !== l) : [];   // up/down lifts share columns: park the neighbours off-screen so a trial cannot land on them
+  for (const o of others) { o.__x = o.x; o.x += 3000; }
+  g.enemies = []; g.items = []; g.fireballs = []; g.time = 400; p.invuln = 0; p.dead = false;
+  for (const k of ['left','right','A','B','down']) SMB.Input.set(k, false);
+  // park Mario safely on the ground far away while the lift is set up
+  const H = 240;
+  if (setup.kind === 'ud') { l.y = setup.y; }
+  else if (setup.kind === 'vert') { l.t = setup.t; l.y = l.y0 + (1 - Math.cos(l.t)) / 2 * l.range; }
+  else if (setup.kind === 'horiz') { l.t = setup.t; l.x = l.x0 + (1 - Math.cos(l.t)) / 2 * l.range; }
+  p.x = l.x + l.w / 2 - p.w / 2; p.vx = 0; p.vy = 0; p.onGround = false; p.riding = null; p.power = 0; p.setSize();
+  p.y = l.y - p.h - 60;                      // far above while the lift's dy is refreshed by one update
+  p.y = l.y - p.h - h - 1; g.camX = Math.max(0, l.x - 100);
+  SMB.step(1);                               // lift moves by dy, Mario starts falling
+  const dy0 = l.dy;
+  p.vx = 0; p.vy = 0; p.onGround = false; p.riding = null; p.x = l.x + l.w / 2 - p.w / 2; p.y = l.y - p.h - h; p.invuln = 0;
+  let landed = false, f = 0, kept = null, lost_at = null, other = null; const tr = [];
+  for (; f < 60; f++) { SMB.step(1); tr.push([f, +l.y.toFixed(1), +l.dy.toFixed(1), +(p.y + p.h).toFixed(2), +p.vy.toFixed(2), !!p.riding, !!p.onGround]); if (p.riding) { if (p.riding === l) landed = true; else other = g.platforms.indexOf(p.riding); break; } if (p.y + p.h > H - 2 || g.state !== 'play') break; }
+  if (landed) {
+    kept = true;
+    for (let k = 0; k < 40; k++) { SMB.step(1); if (!p.riding) { kept = false; lost_at = [k, +l.y.toFixed(1), +l.dy.toFixed(2), +(p.y + p.h - l.y).toFixed(2)]; break; } if (g.state !== 'play') break; }
+  }
+  for (const o of others) { o.x = o.__x; }
+  return { landed, other, frames: f, kept, lost_at, dy0: +dy0.toFixed(2), ly: +l.y.toFixed(1), state: g.state, trace: tr };
+})""" 
+rows = []
+for l in lifts:
+    i = l['i']
+    if l['kind'] in ('up', 'down'):
+        setups = [{'kind': 'ud', 'y': y, 'tag': 'y%d' % y} for y in range(-16, 249, 6)]
+    elif l['kind'] == 'vert':
+        setups = [{'kind': 'vert', 't': 2 * math.pi * k / 24, 'tag': 'ph%02d' % k} for k in range(24)]
+    elif l['kind'] == 'horiz':
+        setups = [{'kind': 'horiz', 't': 2 * math.pi * k / 24, 'tag': 'ph%02d' % k} for k in range(24)]
+    else: continue
+    for s in setups:
+        for h in (2, 6, 12, 24, 40):
+            if P.S()['state'] != 'play':
+                P.close(); P = Probe(build, level, os.path.dirname(os.path.abspath(out)) or '.')
+                if level == '1-2':
+                    n = 0
+                    while P.S()['area'] != 'main' and n < 1200: P.step(1); n += 1
+                    P.step_until('play', 200)
+            r = P.js("(%s)(%d, %s, %d)" % (JS, i, json.dumps(s), h))
+            dirn = 'rising' if r['dy0'] < -0.2 else 'falling' if r['dy0'] > 0.2 else 'level'
+            if os.environ.get('TRACE') != '%d:%s:%d' % (i, s['tag'], h): r.pop('trace', None)
+            rows.append({'lift': i, 'kind': l['kind'], 'tag': s['tag'], 'h': h, 'dir': dirn, **r})
+R = {'build': build, 'level': level, 'lifts': lifts, 'rows': rows, 'page_errors': P.d.errors}
+agg = {}
+for t in rows:
+    k = '%s#%d %s' % (t['kind'], t['lift'], t['dir']); a = agg.setdefault(k, {'trials': 0, 'landed': 0, 'kept40': 0})
+    a['trials'] += 1; a['landed'] += t['landed']; a['kept40'] += 1 if t['kept'] else 0; a['other_lift'] = a.get('other_lift', 0) + (1 if t.get('other') is not None else 0)
+R['aggregate'] = agg
+json.dump(R, open(out, 'w'), indent=1)
+for k, v in agg.items(): print(k, v)
+P.close()

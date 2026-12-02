@@ -1,0 +1,47 @@
+"""Real-time (rAF loop, real keyboard events, default autoplay policy) checks: logic rate, real input mapping, music actually playing after Enter, hurry-up transition."""
+import sys, os, json, time
+from playwright.sync_api import sync_playwright
+build, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
+R = {}
+with sync_playwright() as p:
+    BR = os.environ.get("SMB_BROWSER", "chromium")  # "firefox" needs LD_LIBRARY_PATH=/hutian/.mamba/ffdeps/lib
+    b = p.firefox.launch() if BR == "firefox" else p.chromium.launch(args=["--no-sandbox"])  # default autoplay policy on purpose
+    ctx = b.new_context(viewport={"width": 768, "height": 720}, record_video_dir=out, record_video_size={"width": 768, "height": 720})
+    pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); fails = []; pg.on("requestfailed", lambda r: fails.append(r.url))
+    pg.goto("file://" + os.path.abspath(build) + "/index.html"); pg.wait_for_function("window.SMB && SMB.loaded", timeout=30000)
+    pg.wait_for_timeout(500)
+    R['title_state'] = pg.evaluate("SMB.game.state")
+    f0 = pg.evaluate("SMB.game.frame"); t0 = time.time(); pg.wait_for_timeout(3000); f1 = pg.evaluate("SMB.game.frame"); t1 = time.time()
+    R['title_logic_hz'] = round((f1 - f0) / (t1 - t0), 2)
+    pg.keyboard.press("Enter", delay=80)
+    pg.wait_for_function("SMB.game.state === 'intro'", timeout=5000); R['after_enter_state'] = 'intro'
+    pg.screenshot(path=os.path.join(out, "rt_intro.png"))
+    pg.wait_for_function("SMB.game.state === 'play'", timeout=8000)
+    R['intro_to_play_wall_s'] = None
+    pg.wait_for_timeout(300)
+    R['music'] = pg.evaluate("(() => { const m = SMB.Sound.music; return m ? {name: SMB.Sound.musicName, paused: m.paused, t: m.currentTime, dur: m.duration, loop: m.loop, vol: m.volume, err: m.error && m.error.code} : null })()")
+    pg.wait_for_timeout(1500)
+    R['music_after_1.5s'] = pg.evaluate("(() => { const m = SMB.Sound.music; return m ? {paused: m.paused, t: m.currentTime} : null })()")
+    # real keyboard: hold right + Z for 3 s, then tap X (jump) while running
+    x0 = pg.evaluate("SMB.game.player.x"); fr0 = pg.evaluate("SMB.game.frame")
+    pg.keyboard.down("ArrowRight"); pg.keyboard.down("KeyZ"); pg.wait_for_timeout(1200)
+    R['running_vx_after_1.2s'] = pg.evaluate("SMB.game.player.vx")
+    pg.keyboard.down("KeyX"); pg.wait_for_timeout(250); pg.screenshot(path=os.path.join(out, "rt_run_jump.png")); pg.keyboard.up("KeyX")
+    pg.wait_for_timeout(600)
+    R['after_run'] = pg.evaluate("(() => { const g = SMB.game; return {state: g.state, x: g.player.x, vx: g.player.vx, score: g.score, frame: g.frame, enemies: g.enemies.length} })()")
+    pg.keyboard.up("ArrowRight"); pg.keyboard.up("KeyZ")
+    R['jump_sound_pool'] = pg.evaluate("Object.keys(SMB.Sound.sources).length")
+    R['sounds_missing'] = pg.evaluate("SMB.Sound.missing")
+    # hurry-up: set time near 100 then watch the music switch (real playback)
+    pg.evaluate("(() => { const g = SMB.game; g.time = 102; g.timeT = 0; g.player.x = 100; g.player.vx = 0; })()")
+    seq = []; t = time.time()
+    while time.time() - t < 9:
+        nm = pg.evaluate("SMB.Sound.musicName"); st = pg.evaluate("SMB.game.state")
+        if not seq or seq[-1][1] != nm or seq[-1][2] != st: seq.append((round(time.time() - t, 1), nm, st))
+        pg.wait_for_timeout(100)
+    R['hurry_music_sequence'] = seq
+    R['page_errors'] = errs; R['failed_requests'] = len(fails)
+    pg.screenshot(path=os.path.join(out, "rt_end.png"))
+    ctx.close(); b.close()
+json.dump(R, open(os.path.join(out, "realtime_check.json"), "w"), indent=1)
+print(json.dumps(R, indent=1))

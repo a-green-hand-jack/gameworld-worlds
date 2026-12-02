@@ -1,0 +1,191 @@
+{
+ "blocks_high": {
+  "instrumented": "for the content blocks with no floor within 6 rows below: put() Mario in the air with his head 6 px under the block, vy -4 (a jump already in progress), A held; everything after is the game",
+  "blocks": {
+   "28,5": {
+    "kind": "1up",
+    "tile_before": 17,
+    "tile_after": 4,
+    "items": [
+     [
+      "1up",
+      456,
+      64
+     ]
+    ],
+    "vines": 0,
+    "coins": [
+     0,
+     0
+    ],
+    "lives": 3,
+    "bumps": [
+     17
+    ],
+    "sounds": [
+     [
+      158,
+      "play",
+      [
+       "bump"
+      ]
+     ],
+     [
+      163,
+      "play",
+      [
+       "powerup_appear"
+      ]
+     ]
+    ]
+   },
+   "69,5": {
+    "kind": "star",
+    "tile_before": 2,
+    "tile_after": 4,
+    "items": [
+     [
+      "star",
+      1112,
+      56
+     ]
+    ],
+    "vines": 0,
+    "coins": [
+     0,
+     0
+    ],
+    "lives": 3,
+    "bumps": [
+     2
+    ],
+    "sounds": [
+     [
+      206,
+      "play",
+      [
+       "bump"
+      ]
+     ],
+     [
+      211,
+      "play",
+      [
+       "powerup_appear"
+      ]
+     ]
+    ]
+   },
+   "83,5": {
+    "kind": "vine",
+    "tile_before": 2,
+    "tile_after": 4,
+    "items": [],
+    "vines": 0,
+    "coins": [
+     0,
+     0
+    ],
+    "lives": 3,
+    "bumps": [
+     2
+    ],
+    "sounds": [
+     [
+      254,
+      "play",
+      [
+       "bump"
+      ]
+     ],
+     [
+      254,
+      "play",
+      [
+       "vine"
+      ]
+     ]
+    ]
+   },
+   "125,5": {
+    "kind": "power",
+    "tile_before": 2,
+    "tile_after": 4,
+    "items": [
+     [
+      "mushroom",
+      2008,
+      64
+     ]
+    ],
+    "vines": 0,
+    "coins": [
+     0,
+     0
+    ],
+    "lives": 3,
+    "bumps": [
+     2
+    ],
+    "sounds": [
+     [
+      302,
+      "play",
+      [
+       "bump"
+      ]
+     ],
+     [
+      307,
+      "play",
+      [
+       "powerup_appear"
+      ]
+     ]
+    ]
+   },
+   "172,5": {
+    "kind": "power",
+    "tile_before": 2,
+    "tile_after": 4,
+    "items": [
+     [
+      "mushroom",
+      2760,
+      64
+     ]
+    ],
+    "vines": 0,
+    "coins": [
+     0,
+     0
+    ],
+    "lives": 3,
+    "bumps": [
+     2
+    ],
+    "sounds": [
+     [
+      350,
+      "play",
+      [
+       "bump"
+      ]
+     ],
+     [
+      355,
+      "play",
+      [
+       "powerup_appear"
+      ]
+     ]
+    ]
+   }
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ }
+}

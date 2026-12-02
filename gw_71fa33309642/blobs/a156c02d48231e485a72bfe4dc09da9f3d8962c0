@@ -1,0 +1,7 @@
+#!/bin/bash
+# usage: suite_campaign_ride.sh BUILD_DIR(w1) OUT_EVIDENCE_DIR RIDE_CAMPAIGN_LOG -- the continuous game that rides the 1-3 lift up, in real time (Chromium) and in Firefox
+B=$1; E=$2; C=$3; P=/hutian/.venv/bin/python3; cd /hutian/repo
+run() { echo "[$(date +%T)] $*" ; "$@" > "$E/_log_ride_$RANDOM.txt" 2>&1 || echo "FAILED: $*"; }
+run $P tools/replay_log.py --build $B --log $C --out $E/campaign_ride/chromium_realtime --tag crrt --mode realtime --no-gif
+run env LD_LIBRARY_PATH=/hutian/.mamba/ffdeps/lib $P tools/replay_log.py --build $B --log $C --out $E/campaign_ride/firefox --tag crff --browser firefox --no-gif
+echo "HUTIAN_WAKE: suite_campaign_ride done"

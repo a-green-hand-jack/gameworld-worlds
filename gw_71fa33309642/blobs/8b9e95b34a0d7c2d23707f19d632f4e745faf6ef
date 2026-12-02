@@ -1,0 +1,13 @@
+"""Compare two probe_lifts_grid.py results trial by trial (same lift, phase tag, drop height). usage: compare_grid.py A.json B.json"""
+import sys, json, collections
+A, B = [json.load(open(f)) for f in sys.argv[1:3]]
+ia = {(r['lift'], r['tag'], r['h']): r for r in A['rows']}; ib = {(r['lift'], r['tag'], r['h']): r for r in B['rows']}
+diff = collections.defaultdict(list)
+for k in ia:
+    a, b = ia[k], ib.get(k)
+    if b is None: continue
+    if (a['landed'], a['kept']) != (b['landed'], b['kept']):
+        diff['%s#%d %s' % (a['kind'], a['lift'], a['dir'])].append((k[1], k[2], (a['landed'], a['kept'], a['lost_at']), (b['landed'], b['kept'], b['lost_at'])))
+print('trials compared', len(ia))
+for k, v in diff.items(): print(k, len(v), 'trials differ; first:', v[:3])
+if not diff: print('no differences')

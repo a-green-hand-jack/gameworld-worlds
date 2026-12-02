@@ -1,0 +1,45 @@
+"""Do Koopa / Paratroopa / Bowser face the way they walk? (build-3). usage: probe_facing.py BUILD OUT_DIR
+Reads each enemy's vx/facing and takes a 3x crop; sprite sheets are right-facing per docs/assets.md."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+from PIL import Image
+BUILD, OUT = sys.argv[1:3]; os.makedirs(OUT, exist_ok=True)
+R = {}
+def crop(P, name, ex, ey, w=48, h=40):
+    P.shot(name + '_full')
+    im = Image.open(os.path.join(OUT, name + '_full.png'))
+    s = im.width // 256
+    cam = P.js("SMB.game.camX")
+    x0 = int((ex - cam - 16) * s); y0 = int((ey - 12) * s)
+    c = im.crop((max(0, x0), max(0, y0), max(0, x0) + w * s, max(0, y0) + h * s)).resize((w * 6, h * 6), Image.NEAREST)
+    c.save(os.path.join(OUT, name + '_crop.png'))
+# 1-1: first Koopa (green) walks left from x~1700
+P = Probe(BUILD, '1-1', OUT)
+P.js("(()=>{const g=SMB.game,p=g.player; p.x=107*16-120; p.y=192-p.h; p.vx=0; p.vy=0; p.onGround=true; p.invuln=99999; g.camX=p.x-80;})()"); P.step(40)
+R['1-1_koopas'] = P.js("SMB.game.enemies.filter(e=>e.type==='koopa').map(e=>[e.x,e.y,e.vx,e.facing,e.color])")
+e = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='koopa'); return [e.x,e.y,e.vx,e.facing,e.state]})()")
+R['1-1_koopa_walking_left'] = {'x': e[0], 'y': e[1], 'vx': e[2], 'facing': e[3]}
+crop(P, 'koopa_left', e[0], e[1] - 8)
+P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='koopa'); e.vx=-e.vx; e.facing=-e.facing;})()"); P.step(2)
+e = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='koopa'); return [e.x,e.y,e.vx,e.facing,e.state]})()")
+R['1-1_koopa_walking_right_after_instrumented_flip'] = {'x': e[0], 'y': e[1], 'vx': e[2], 'facing': e[3]}
+crop(P, 'koopa_right', e[0], e[1] - 8)
+P.close()
+# 1-3: paratroopa (red, sine) and green walkers
+P = Probe(BUILD, '1-3', OUT)
+P.js("(()=>{const g=SMB.game,p=g.player; p.x=1185-100; p.y=100; p.vx=0; p.vy=0; p.invuln=99999; g.camX=p.x-80;})()"); P.step(30)
+pk = P.js("SMB.game.enemies.filter(e=>e.type==='koopa').map(e=>[e.x,e.y,e.vx,e.facing,e.color,!!e.wings,!!e.fly])"); R['1-3_koopas'] = pk
+if pk:
+    e = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='koopa'); return [e.x,e.y,e.vx,e.facing,e.state]})()")
+    R['1-3_first_koopa_after_30f'] = e
+    crop(P, 'para_1-3', e[0], e[1] - 8)
+P.close()
+# 1-4: Bowser
+P = Probe(BUILD, '1-4', OUT)
+P.js("(()=>{const g=SMB.game,p=g.player; p.x=2060; p.y=130-p.h; p.vx=0; p.vy=0; p.power=2; p.setSize(); g.power=2; p.invuln=99999; g.camX=2056-96;})()"); P.step(60)
+b = P.js("(()=>{const b=SMB.game.enemies.find(e=>e.type==='bowser'); return b?[b.x,b.y,b.vx,b.facing]:null})()")
+R['1-4_bowser'] = b
+if b: crop(P, 'bowser', b[0] + 8, b[1] + 8, w=64, h=48)
+P.close()
+json.dump(R, open(os.path.join(OUT, 'facing.json'), 'w'), indent=1); print(json.dumps(R, indent=1))

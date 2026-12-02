@@ -1,0 +1,831 @@
+{
+ "start": {
+  "hud": {
+   "x": 34,
+   "y": 194,
+   "vx": 0,
+   "vy": 0,
+   "g": true,
+   "pw": 0,
+   "vine": false,
+   "st": "play",
+   "ar": "main",
+   "t": 300,
+   "co": 0,
+   "sc": 0,
+   "li": 3,
+   "dead": false,
+   "cam": 0
+  },
+  "music": "overworld",
+  "time_limit": 300,
+  "enemies_at_start": [],
+  "area_width_px": 3840,
+  "frenzies": [
+   {
+    "kind": "flying_cheep",
+    "x0": 26,
+    "x1": 197
+   }
+  ],
+  "after_90f_hold_right_without_jumping (falls into the 1-tile gap at col 7)": {
+   "x": 116.22,
+   "y": 241.94,
+   "vx": 0.111,
+   "vy": 4.5,
+   "g": false,
+   "pw": 0,
+   "vine": false,
+   "st": "dying",
+   "ar": "main",
+   "t": 297,
+   "co": 0,
+   "sc": 0,
+   "li": 3,
+   "dead": true,
+   "cam": 2.111328125
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "ground_enemies": {
+  "instrumented": "camera swept in 64 px steps with Mario teleported along (put, invuln pinned); lists distinct enemy classes ever alive",
+  "seen_enemy_classes": {
+   "CheepFly:flycheep": 15
+  },
+  "spawn_list_in_area": 0,
+  "area_keys": [
+   "def",
+   "name",
+   "theme",
+   "bg",
+   "music",
+   "w",
+   "tiles",
+   "contents",
+   "enemyDefs",
+   "scenery",
+   "pipes",
+   "lifts",
+   "firebars",
+   "flag",
+   "castleX",
+   "castleY",
+   "camMax",
+   "start",
+   "bumps",
+   "coinHits",
+   "pxWidth",
+   "scrollLock",
+   "axe",
+   "bridge",
+   "extra",
+   "spawned"
+  ]
+ },
+ "frenzy": {
+  "instrumented": "put() Mario on the bridge at col 40, x pinned each frame is NOT done; only p.invuln=100 each frame so contacts are counted, not fatal",
+  "standing_still": {
+   "frames": 1800,
+   "cheeps_spawned": 24,
+   "spawned_per_30s_of_play": 24,
+   "cheeps_reaching_mario_box": 11,
+   "highest_arc_y_px (bridge top at y=160, screen top y=0)": -0.7,
+   "direction_split(left,right)": [
+    7,
+    17
+   ],
+   "first_12": [
+    {
+     "frame": 0,
+     "spawn_x": 560.9,
+     "vx": 0.31,
+     "rel_x_to_mario": -79.1,
+     "min_y": -0.7,
+     "overlap_mario_frames": 0
+    },
+    {
+     "frame": 30,
+     "spawn_x": 799.6,
+     "vx": -0.38,
+     "rel_x_to_mario": 159.6,
+     "min_y": -0.7,
+     "overlap_mario_frames": 0
+    },
+    {
+     "frame": 126,
+     "spawn_x": 560.4,
+     "vx": 0.38,
+     "rel_x_to_mario": -79.6,
+     "min_y": -0.7,
+     "overlap_mario_frames": 2
+    },
+    {
+     "frame": 214,
+     "spawn_x": 512.4,
+     "vx": 0.38,
+     "rel_x_to_mario": -127.6,
+     "min_y": -0.7,
+     "overlap_mario_frames": 0
+    },
+    {
+     "frame": 230,
+     "spawn_x": 528.3,
+     "vx": 0.31,
+     "rel_x_to_mario": -111.7,
+     "min_y": -0.7,
+     "overlap_mario_frames": 0
+    },
+    {
+     "frame": 334,
+     "spawn_x": 608.4,
+     "vx": 0.38,
+     "rel_x_to_mario": -31.6,
+     "min_y": -0.7,
+     "overlap_mario_frames": 0
+    },
+    {
+     "frame": 430,
+     "spawn_x": 592.3,
+     "vx": 0.31,
+     "rel_x_to_mario": -47.7,
+     "min_y": -0.7,
+     "overlap_mario_frames": 7
+    },
+    {
+     "frame": 462,
+     "spawn_x": 592.3,
+     "vx": 0.31,
+     "rel_x_to_mario": -47.7,
+     "min_y": -0.7,
+     "overlap_mario_frames": 7
+    },
+    {
+     "frame": 534,
+     "spawn_x": 576.9,
+     "vx": 0.88,
+     "rel_x_to_mario": -63.1,
+     "min_y": -0.7,
+     "overlap_mario_frames": 0
+    },
+    {
+     "frame": 646,
+     "spawn_x": 608.9,
+     "vx": 0.88,
+     "rel_x_to_mario": -31.1,
+     "min_y": -0.7,
+     "overlap_mario_frames": 6
+    },
+    {
+     "frame": 662,
+     "spawn_x": 592.3,
+     "vx": 0.31,
+     "rel_x_to_mario": -47.7,
+     "min_y": -0.7,
+     "overlap_mario_frames": 7
+    },
+    {
+     "frame": 758,
+     "spawn_x": 592.3,
+     "vx": 0.31,
+     "rel_x_to_mario": -47.7,
+     "min_y": -0.7,
+     "overlap_mario_frames": 7
+    }
+   ]
+  },
+  "errors_standing_still": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ },
+ "flying_cheep_stomp": {
+  "instrumented": "CheepFly constructed with the game class (px,vx given) and pushed to game.enemies; Mario put above the cheep so the game's own stomp code runs",
+  "after_contact": {
+   "x": 594.06,
+   "y": -5.04,
+   "vx": 0,
+   "vy": -4,
+   "g": false,
+   "pw": 0,
+   "vine": false,
+   "st": "play",
+   "ar": "main",
+   "t": 296,
+   "co": 0,
+   "sc": 100,
+   "li": 3,
+   "dead": false,
+   "cam": 544
+  },
+  "score_gain": 100,
+  "cheep_state": [
+   {
+    "dying": true,
+    "x": 595.9375,
+    "y": 5.87109375
+   },
+   {
+    "dying": false,
+    "x": 726.5,
+    "y": 4.34375
+   },
+   {
+    "dying": false,
+    "x": 768.875,
+    "y": 5.80859375
+   }
+  ],
+  "sounds": [
+   [
+    269,
+    "play",
+    [
+     "stomp"
+    ]
+   ]
+  ],
+  "mario_vy_after": -4
+ },
+ "gaps": {
+  "instrumented": "level read only for the gap list; the jumps use put() at the run-up start, then real Right+B and A presses",
+  "pits_cols_(start_col,width_tiles)": [
+   [
+    7,
+    1
+   ],
+   [
+    64,
+    4
+   ],
+   [
+    80,
+    4
+   ],
+   [
+    96,
+    3
+   ],
+   [
+    106,
+    6
+   ],
+   [
+    120,
+    2
+   ],
+   [
+    125,
+    2
+   ],
+   [
+    144,
+    2
+   ],
+   [
+    156,
+    3
+   ],
+   [
+    169,
+    2
+   ],
+   [
+    173,
+    2
+   ],
+   [
+    177,
+    2
+   ],
+   [
+    181,
+    2
+   ],
+   [
+    205,
+    2
+   ]
+  ],
+  "pit_count": 14,
+  "max_pit_width_tiles": 6,
+  "floor_gaps_between_deck_tops_(col of row-10 top missing)": [
+   [
+    0,
+    11
+   ],
+   [
+    64,
+    4
+   ],
+   [
+    80,
+    4
+   ],
+   [
+    96,
+    3
+   ],
+   [
+    106,
+    16
+   ],
+   [
+    125,
+    2
+   ],
+   [
+    144,
+    15
+   ],
+   [
+    169,
+    2
+   ],
+   [
+    173,
+    2
+   ],
+   [
+    177,
+    2
+   ],
+   [
+    181,
+    2
+   ],
+   [
+    196,
+    13
+   ],
+   [
+    217,
+    23
+   ]
+  ],
+  "first_gap": {
+   "pit_start_col": 7,
+   "width_tiles": 1,
+   "deck_row": 13,
+   "results": [
+    {
+     "lead_px": 0,
+     "jump_x": 102.01,
+     "run_vx": 2.563,
+     "landed_x": 217.32,
+     "ok": true
+    },
+    {
+     "lead_px": 3,
+     "jump_x": 99.45,
+     "run_vx": 2.563,
+     "landed_x": 214.76,
+     "ok": true
+    },
+    {
+     "lead_px": 6,
+     "jump_x": 94.32,
+     "run_vx": 2.563,
+     "landed_x": 209.63,
+     "ok": true
+    },
+    {
+     "lead_px": 9,
+     "jump_x": 91.76,
+     "run_vx": 2.563,
+     "landed_x": 207.07,
+     "ok": true
+    },
+    {
+     "lead_px": 12,
+     "jump_x": 89.2,
+     "run_vx": 2.563,
+     "landed_x": 204.51,
+     "ok": true
+    },
+    {
+     "lead_px": 15,
+     "jump_x": 86.63,
+     "run_vx": 2.563,
+     "landed_x": 201.95,
+     "ok": true
+    },
+    {
+     "lead_px": 18,
+     "jump_x": 84.07,
+     "run_vx": 2.563,
+     "landed_x": 199.38,
+     "ok": true
+    },
+    {
+     "lead_px": 21,
+     "jump_x": 81.51,
+     "run_vx": 2.563,
+     "landed_x": 196.82,
+     "ok": true
+    },
+    {
+     "lead_px": 24,
+     "jump_x": 76.38,
+     "run_vx": 2.563,
+     "landed_x": 191.7,
+     "ok": true
+    },
+    {
+     "lead_px": 27,
+     "jump_x": 73.82,
+     "run_vx": 2.563,
+     "landed_x": 189.13,
+     "ok": true
+    },
+    {
+     "lead_px": 30,
+     "jump_x": 71.26,
+     "run_vx": 2.563,
+     "landed_x": 186.57,
+     "ok": true
+    }
+   ],
+   "ok_leads_px": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21,
+    24,
+    27,
+    30
+   ]
+  },
+  "widest_gap": {
+   "pit_start_col": 106,
+   "width_tiles": 6,
+   "deck_row": 9,
+   "results": [
+    {
+     "lead_px": 0,
+     "jump_x": 1686.01,
+     "run_vx": 2.563,
+     "landed_x": 1865.38,
+     "ok": true
+    },
+    {
+     "lead_px": 3,
+     "jump_x": 1683.45,
+     "run_vx": 2.563,
+     "landed_x": 1862.82,
+     "ok": true
+    },
+    {
+     "lead_px": 6,
+     "jump_x": 1678.32,
+     "run_vx": 2.563,
+     "landed_x": 1857.7,
+     "ok": true
+    },
+    {
+     "lead_px": 9,
+     "jump_x": 1675.76,
+     "run_vx": 2.563,
+     "landed_x": 1855.13,
+     "ok": true
+    },
+    {
+     "lead_px": 12,
+     "jump_x": 1673.2,
+     "run_vx": 2.563,
+     "landed_x": 1852.57,
+     "ok": true
+    },
+    {
+     "lead_px": 15,
+     "jump_x": 1670.63,
+     "run_vx": 2.563,
+     "landed_x": 1850.01,
+     "ok": true
+    },
+    {
+     "lead_px": 18,
+     "jump_x": 1668.07,
+     "run_vx": 2.563,
+     "landed_x": 1847.45,
+     "ok": true
+    },
+    {
+     "lead_px": 21,
+     "jump_x": 1665.51,
+     "run_vx": 2.563,
+     "landed_x": 1844.88,
+     "ok": true
+    },
+    {
+     "lead_px": 24,
+     "jump_x": 1660.38,
+     "run_vx": 2.563,
+     "landed_x": 1839.76,
+     "ok": true
+    },
+    {
+     "lead_px": 27,
+     "jump_x": 1657.82,
+     "run_vx": 2.563,
+     "landed_x": 1837.2,
+     "ok": true
+    },
+    {
+     "lead_px": 30,
+     "jump_x": 1655.26,
+     "run_vx": 2.563,
+     "landed_x": 1834.63,
+     "ok": true
+    }
+   ],
+   "ok_leads_px": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21,
+    24,
+    27,
+    30
+   ]
+  }
+ },
+ "checkpoint": {
+  "instrumented": "put() Mario past/before the checkpoint on the ground, then put him into a pit to die; respawn read from the game",
+  "after_cp_x=120": {
+   "lives_before": 3,
+   "after_respawn": {
+    "x": 1826,
+    "y": 194,
+    "vx": 0,
+    "vy": 0,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 300,
+    "co": 0,
+    "sc": 0,
+    "li": 2,
+    "dead": false,
+    "cam": 1746
+   },
+   "respawn_x_tile": 114.1,
+   "frames": 351,
+   "music": "overworld"
+  },
+  "before_cp_x=100": {
+   "lives_before": 3,
+   "after_respawn": {
+    "x": 34,
+    "y": 194,
+    "vx": 0,
+    "vy": 0,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 300,
+    "co": 0,
+    "sc": 0,
+    "li": 2,
+    "dead": false,
+    "cam": 0
+   },
+   "respawn_x_tile": 2.1,
+   "frames": 351,
+   "music": "overworld"
+  }
+ },
+ "flag": {
+  "instrumented": "put() Mario at col 222 on the ground, then hold Right",
+  "trace_every_60f(i,x,y,state,_,score)": [
+   [
+    0,
+    3552.04,
+    148.63,
+    "play",
+    "",
+    0
+   ],
+   [
+    60,
+    3595,
+    194,
+    "flag",
+    "",
+    100
+   ],
+   [
+    120,
+    3609,
+    194,
+    "flag",
+    "",
+    100
+   ],
+   [
+    180,
+    3667.8,
+    194,
+    "flag",
+    "",
+    100
+   ],
+   [
+    240,
+    3714.6,
+    194,
+    "flag",
+    "",
+    2200
+   ],
+   [
+    300,
+    3714.6,
+    194,
+    "flag",
+    "",
+    8200
+   ],
+   [
+    360,
+    3714.6,
+    194,
+    "flag",
+    "",
+    14200
+   ],
+   [
+    420,
+    3714.6,
+    194,
+    "flag",
+    "",
+    15000
+   ],
+   [
+    480,
+    3714.6,
+    194,
+    "flag",
+    "",
+    15000
+   ]
+  ],
+  "final": {
+   "x": 3714.6,
+   "y": 194,
+   "vx": 0,
+   "vy": 0,
+   "g": true,
+   "pw": 0,
+   "vine": false,
+   "st": "intro",
+   "ar": "main",
+   "t": 0,
+   "co": 0,
+   "sc": 15000,
+   "li": 3,
+   "dead": false,
+   "cam": 3584
+  },
+  "level": "2-4",
+  "events": [
+   {
+    "type": "flag",
+    "frame": 200,
+    "pts": 100,
+    "time": 298
+   },
+   {
+    "type": "intro",
+    "frame": 647,
+    "level": "2-4",
+    "lives": 3
+   }
+  ],
+  "sounds": [
+   [
+    200,
+    "stopMusic",
+    []
+   ],
+   [
+    200,
+    "play",
+    [
+     "flagpole"
+    ]
+   ],
+   [
+    288,
+    "playMusic",
+    [
+     "course_clear"
+    ]
+   ],
+   [
+    288,
+    "stopMusic",
+    []
+   ],
+   [
+    379,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    382,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    385,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    388,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    391,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    394,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    397,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    400,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    403,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    406,
+    "play",
+    [
+     "beep"
+    ]
+   ],
+   [
+    409,
+    "play",
+    [
+     "beep"
+    ]
+   ]
+  ],
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ }
+}

@@ -1,0 +1,16 @@
+"""What happens when the dev hash asks for a level that is not built (#level=1-2, #level=9-9)? usage: probe_level_hash.py BUILD_DIR OUT_JSON"""
+import sys, os, json
+from playwright.sync_api import sync_playwright
+build, out = sys.argv[1], sys.argv[2]; R = {}
+with sync_playwright() as p:
+    b = p.chromium.launch(args=["--no-sandbox"])
+    for h in ('', '#level=1-1', '#level=1-2', '#level=9-9'):
+        pg = b.new_page(viewport={'width': 512, 'height': 480}); errs = []; cons = []
+        pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: cons.append(m.text[:160]) if m.type == 'error' else None)
+        pg.goto('file://' + os.path.abspath(build) + '/index.html' + h); pg.wait_for_timeout(3000)
+        st = pg.evaluate("(()=>window.SMB ? {loaded: !!SMB.loaded, state: SMB.game && SMB.game.state, level: SMB.game && SMB.game.levelId} : null)()")
+        name = 'level_hash_%s.png' % (h.replace('#level=', '') or 'none')
+        pg.locator('#screen').screenshot(path=os.path.join(os.path.dirname(out), name))
+        R[h or '(none)'] = {'smb': st, 'page_errors': errs, 'console_errors': cons[:3], 'screenshot': name}; pg.close()
+    b.close()
+json.dump(R, open(out, 'w'), indent=1); print(json.dumps(R, indent=1))

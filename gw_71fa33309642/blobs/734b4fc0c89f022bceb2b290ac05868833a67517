@@ -1,0 +1,145 @@
+{
+ "start": "ok",
+ "firebars": [
+  {
+   "tile": [
+    30,
+    10
+   ],
+   "found": true,
+   "def": {
+    "cx": 488,
+    "cy": 168,
+    "len": 6,
+    "dir": -1,
+    "period": 205,
+    "angle": -0.09194905327579882
+   },
+   "rad_per_frame": -0.03065,
+   "measured_period_frames": 205.0,
+   "direction": "ccw",
+   "ball_count": 6
+  },
+  {
+   "tile": [
+    49,
+    6
+   ],
+   "found": true,
+   "def": {
+    "cx": 792,
+    "cy": 104,
+    "len": 6,
+    "dir": -1,
+    "period": 205,
+    "angle": -0.09194905327579882
+   },
+   "rad_per_frame": -0.03065,
+   "measured_period_frames": 205.0,
+   "direction": "ccw",
+   "ball_count": 6
+  },
+  {
+   "tile": [
+    60,
+    6
+   ],
+   "found": true,
+   "def": {
+    "cx": 968,
+    "cy": 104,
+    "len": 6,
+    "dir": -1,
+    "period": 205,
+    "angle": -0.09194905327579882
+   },
+   "rad_per_frame": -0.03065,
+   "measured_period_frames": 205.0,
+   "direction": "ccw",
+   "ball_count": 6
+  },
+  {
+   "tile": [
+    67,
+    6
+   ],
+   "found": true,
+   "def": {
+    "cx": 1080,
+    "cy": 104,
+    "len": 6,
+    "dir": -1,
+    "period": 205,
+    "angle": -0.09194905327579882
+   },
+   "rad_per_frame": -0.03065,
+   "measured_period_frames": 205.0,
+   "direction": "ccw",
+   "ball_count": 6
+  },
+  {
+   "tile": [
+    76,
+    9
+   ],
+   "found": true,
+   "def": {
+    "cx": 1224,
+    "cy": 152,
+    "len": 6,
+    "dir": -1,
+    "period": 205,
+    "angle": -0.09194905327579882
+   },
+   "rad_per_frame": -0.03065,
+   "measured_period_frames": 205.0,
+   "direction": "ccw",
+   "ball_count": 6
+  },
+  {
+   "tile": [
+    84,
+    9
+   ],
+   "found": true,
+   "def": {
+    "cx": 1352,
+    "cy": 152,
+    "len": 6,
+    "dir": -1,
+    "period": 205,
+    "angle": -0.09194905327579882
+   },
+   "rad_per_frame": -0.03065,
+   "measured_period_frames": 205.0,
+   "direction": "ccw",
+   "ball_count": 6
+  },
+  {
+   "tile": [
+    88,
+    4
+   ],
+   "found": true,
+   "def": {
+    "cx": 1416,
+    "cy": 72,
+    "len": 6,
+    "dir": 1,
+    "period": 205,
+    "angle": 13.363262409416206
+   },
+   "rad_per_frame": 0.03065,
+   "measured_period_frames": 205.0,
+   "direction": "cw",
+   "ball_count": 6
+  }
+ ],
+ "firebar_contact_power": "ok",
+ "bowser_behaviour": "ok",
+ "bowser_fireballs": "ok",
+ "bowser_touch_and_stomp": "ok",
+ "death_restart": "ok",
+ "gameover_and_restart": "ok",
+ "timeup_and_hurry": "ok"
+}

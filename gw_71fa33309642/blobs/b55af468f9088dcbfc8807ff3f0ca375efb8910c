@@ -1,0 +1,124 @@
+"""Block / item probes for build-1 style builds (deterministic stepping). Mario is placed next to a feature
+(teleport) and then plays it with real button presses; results + screenshots go to --out."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+
+OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+d = Drive(sys.argv[1], scale=2); d.start_game()
+R = {}
+
+def tp(x, power=None):
+    d.js("""(()=>{const g=SMB.game,p=g.player,a=g.area; p.x=%f; p.y=208-p.h; p.vx=0; p.vy=0; p.onGround=true; p.facing=1;
+      const maxCam=a.pxWidth-256; g.camX=Math.max(0,Math.min(maxCam,p.x-80));
+      a.enemyDefs.forEach((e,i)=>{ if(e.x*16<g.camX-16) a.spawned[i]=true; });
+      g.enemies=g.enemies.filter(e=>e.x>g.camX-16); g.items=[]; g.fireballs=[];
+      for(const k of ['left','right','A','B','down']) SMB.Input.set(k,false); g.time=Math.max(g.time,300);})()""" % x)
+    d.step(3)
+
+def jump_until(cond, hold=40, maxf=90):
+    d.set('A', True); n = 0
+    while n < maxf:
+        d.step(1); n += 1
+        if n >= hold: d.set('A', False)
+        if cond(): break
+    d.set('A', False)
+    return n
+
+def S(): return d.state()
+def ev(t, since=0): return [e for e in d.events() if e['type'] == t and e['frame'] >= since]
+def shot(n): d.shot(os.path.join(OUT, n + '.png'))
+def settle(n=90):
+    d.set('right', False); d.set('left', False); d.set('A', False); d.set('B', False); d.step(n)
+def wait_state(st='play', maxf=400):
+    n = 0
+    while S()['state'] != st and n < maxf: d.step(1); n += 1
+    return n
+
+# 1. coin block (16,9)
+tp(16 * 16 + 2); s0 = S(); f0 = s0['frame']
+jump_until(lambda: any(e['type'] == 'bump' and e['frame'] >= f0 for e in d.events())); d.step(8); shot('p1_coin_block_bump'); s1 = S(); settle(40)
+R['coin_block_16_9'] = {'coins': (s0['coins'], s1['coins']), 'score': (s0['score'], s1['score']), 'bump_events': ev('bump', f0)}
+# second hit on used block does nothing
+tp(16 * 16 + 2); f1 = S()['frame']; jump_until(lambda: any(e['type'] == 'bump' and e['frame'] >= f1 for e in d.events())); d.step(8); s2 = S(); settle(40)
+R['used_block_rehit'] = {'coins': s2['coins'], 'score': s2['score']}
+
+# 2. mushroom block (21,9) as small Mario
+tp(21 * 16 + 2); f0 = S()['frame']
+jump_until(lambda: any(e['type'] == 'bump' and e['frame'] >= f0 for e in d.events())); settle(1)
+d.step(12); shot('p2_mushroom_emerging'); items = S()['items']; d.step(20); shot('p2_mushroom_out'); items2 = S()['items']
+R['mushroom_block_21_9'] = {'items_after_12f': items, 'items_after_32f': items2}
+# let it walk, then collect it: place Mario near it
+tp(21 * 16 + 2); d.js("SMB.game.items=[]"); # tp clears items; re-bump to respawn is not possible (block used) -> instead redo on block 78 below
+R['note_mushroom'] = 'mushroom spawned from used block cleared by tp; collection tested on block 78'
+
+# 2b. Mushroom at block (78,9), collect by walking
+tp(78 * 16 + 2); f0 = S()['frame']
+jump_until(lambda: any(e['type'] == 'bump' and e['frame'] >= f0 for e in d.events())); settle(1)
+d.step(30); shot('p2b_mushroom_78'); mush = S()['items']
+# step away and walk into it
+d.set('right', True); n = 0; pw = S()['power']
+while n < 300 and S()['power'] == pw and S()['state'] == 'play': d.step(1); n += 1
+shot('p2b_collect_moment'); st = S()['state']; m = 0
+while S()['state'] != 'play' and m < 200: d.step(1); m += 1
+d.set('right', False); d.step(5); s = S(); shot('p2b_big_mario')
+R['mushroom_collect_78_9'] = {'items_seen': mush, 'power_after': s['power'], 'state_during': st, 'transform_frames': m, 'score': s['score'], 'events': ev('power')}
+
+# 3. big Mario breaks bricks (77,9)
+tp(77 * 16 + 2); f0 = S()['frame']; sc0 = S()['score']
+d.js("SMB.game.player.power=1; SMB.game.player.setSize(); SMB.game.power=1") if S()['power'] != 1 else None
+tp(77 * 16 + 2)
+jump_until(lambda: d.js("SMB.game.area.get(77,9)") != d.js("SMB.T.BRICK")); d.step(6); shot('p3_brick_break'); s = S(); settle(40)
+R['big_breaks_brick_77_9'] = {'tile_now': d.js("SMB.game.area.get(77,9)"), 'score_gain': s['score'] - sc0, 'EMPTY': d.js("SMB.T.EMPTY")}
+
+# 4. Fire flower: big Mario hits power block (109,5) -> flower
+tp(109 * 16 + 2); d.js("SMB.game.player.y = 208 - SMB.game.player.h"); f0 = S()['frame']
+# row 5 is high: need a platform; use stairs? block row5 bottom y=96: big Mario top at 208-27=181 -> needs 85px jump (running jump only). Stand on bricks (row 9 tile (109,9) is ? coin block, used) -> hit it first
+jump_until(lambda: any(e['type'] == 'bump' and e['frame'] >= f0 for e in d.events())); settle(60)
+# now stand on used block (109,9) top and jump to bump (109,5)
+d.js("(()=>{const p=SMB.game.player; p.x=109*16+2; p.y=9*16-p.h; p.vx=0; p.vy=0; p.onGround=true;})()"); d.step(3)
+f0 = S()['frame']; jump_until(lambda: any(e['type'] == 'bump' and e['frame'] >= f0 and e.get('ty') == 5 for e in d.events())); d.step(40); shot('p4_flower_block')
+it = S()['items']; R['power_block_109_5_big'] = {'items': it, 'power': S()['power']}
+# collect flower
+d.js("(()=>{const g=SMB.game,p=g.player,it=g.items[0]; if(it){p.x=it.x-2; p.y=it.y+it.h-p.h;}})()") if it else None
+d.step(30); n = wait_state('play', 200); d.step(5); R['flower_collected'] = {'power': S()['power'], 'transform_frames': n}; shot('p4_fire_mario')
+# fireballs
+d.js("(()=>{const p=SMB.game.player; p.x=116*16; p.y=208-p.h; p.vx=0;SMB.game.camX=116*16-80; SMB.game.enemies=[];})()"); d.step(5)
+d.tap('B', 2); d.step(8); fb1 = d.js("SMB.game.fireballs.map(f=>[f.x,f.y,f.vx,f.vy])"); d.tap('B', 2); d.tap('B', 2); fbN = d.js("SMB.game.fireballs.length"); shot('p4_fireballs')
+d.step(40); fb2 = d.js("SMB.game.fireballs.map(f=>[+f.x.toFixed(1),+f.y.toFixed(1),+f.vy.toFixed(2)])")
+R['fireball'] = {'after_first_tap': fb1, 'count_after_3_taps_quick': fbN, 'later': fb2}
+settle(120)
+
+# 5. hidden 1-up (64,8)
+d.js("SMB.game.player.power=0; SMB.game.player.setSize(); SMB.game.power=0"); tp(64 * 16 + 2)
+t_before = d.js("SMB.game.area.get(64,8)"); R['hidden_before_is_visible_tile'] = {'tile': t_before, 'HIDDEN': d.js("SMB.T.HIDDEN")}
+shot('p5_hidden_before'); lv0 = S()['lives']; f0 = S()['frame']
+jump_until(lambda: any(e['type'] == 'bump' and e['frame'] >= f0 for e in d.events())); d.step(40); shot('p5_hidden_1up_out'); it = S()['items']
+d.js("(()=>{const g=SMB.game,p=g.player,it=g.items[0]; if(it){p.x=it.x-2; p.y=it.y+it.h-p.h; p.vx=0;}})()"); d.step(10)
+R['hidden_1up_64_8'] = {'item': it, 'lives': (lv0, S()['lives']), 'events': ev('1up')}
+settle(60)
+
+# 6. multi-coin brick (94,9)
+tp(94 * 16 + 2); c0 = S()['coins']; f0 = S()['frame']; hits = 0
+for i in range(14):
+    n = jump_until(lambda: any(e['type'] == 'bump' and e['frame'] >= d_f for e in d.events()) if False else False, hold=10, maxf=30)
+    d.step(20)
+    if i == 3: shot('p6_multicoin_4th')
+R['multi_coin_brick_94_9'] = {'coins_gained': S()['coins'] - c0, 'tile_after': d.js("SMB.game.area.get(94,9)"), 'USED': d.js("SMB.T.USED"), 'BRICK': d.js("SMB.T.BRICK"), 'frames': S()['frame'] - f0}
+settle(40)
+
+# 7. star brick (101,9)
+tp(101 * 16 + 2); f0 = S()['frame']
+jump_until(lambda: any(e['type'] == 'bump' and e['frame'] >= f0 for e in d.events())); d.step(40); shot('p7_star_out'); it = S()['items']
+d.js("(()=>{const g=SMB.game,p=g.player,it=g.items[0]; if(it){p.x=it.x-2; p.y=it.y+it.h-p.h; p.vx=0; p.vy=0;}})()"); d.step(6)
+R['star_brick_101_9'] = {'item': it, 'star_frames_left': d.js("SMB.game.player.star"), 'music': d.js("SMB.Sound && SMB.Sound.current ? SMB.Sound.current : null")}
+shot('p7_star_mario'); d.step(30); shot('p7_star_mario_b')
+R['star_duration_frames_total_est'] = None
+n = 0
+while d.js("SMB.game.player.star") > 0 and n < 1200: d.step(10); n += 10
+R['star_actual_frames_after_pickup_plus36'] = n + 36
+R['sound_calls'] = d.sound_summary()
+R['console_errors'] = d.errors
+json.dump(R, open(os.path.join(OUT, 'probes_items.json'), 'w'), indent=1, default=str)
+print(json.dumps(R, indent=1, default=str))
+d.close()

@@ -1,0 +1,92 @@
+audio_check.json                                             55 of 620 leaves differ
+     /swim/lead_silence_ms | <absent> -> 0
+     /swim/peak_db | <absent> -> -1.2000000476837158
+     /swim/pitch_hz_per_40ms[0] | <absent> -> 290
+     /swim/pitch_hz_per_40ms[1] | <absent> -> 441
+     /swim/rms_db | <absent> -> -13.600000381469727
+     /swim/sec | <absent> -> 0.093
+ceiling/probe_ceiling.json                                   IDENTICAL (368 leaves)
+endwall/probe_endwall.json                                   IDENTICAL (60 leaves)
+enemies/probes_enemies.json                                  IDENTICAL (197 leaves)
+enemies2/probe_wallpit.json                                  IDENTICAL (187 leaves)
+extra/probes_extra.json                                      IDENTICAL (126 leaves)
+facing/facing.json                                           IDENTICAL (17 leaves)
+feel/feel.json                                               IDENTICAL (95 leaves)
+items/probes_items.json                                      IDENTICAL (77 leaves)
+level_hash.json                                              IDENTICAL (16 leaves)
+ONLY-IN-A lifts_1-3/ride_replay/ride_samples.json
+lifts_1-3/ride_replay/ride_trace.json                        4 of 112 leaves differ
+     /build | /hutian/builds/build-5/game/w1 -> /hutian/builds/build-6/game/build-6
+     /events[2]/enemy | <absent> -> goomba
+     /events[2]/type | goomba -> stomp
+     /seconds | 20.8 -> 19.6
+misc/probes_misc.json                                        IDENTICAL (141 leaves)
+mute/mute_music.json                                         6 of 77 leaves differ
+     /A_control_mute_unmute/before/t | 1.15 -> 1.14
+     /B2_hurry_not_muted/after_4.5s/t | 0.73 -> 0.76
+     /B_hurry_while_muted/before/t | 1.15 -> 1.14
+     /B_hurry_while_muted/unmuted_3.5s_later/t | 3.37 -> 3.36
+     /C2_pipe_not_muted/in_coinroom/t | 1.4 -> 1.39
+     /C_pipe_while_muted/in_coinroom_unmuted_2.5s/t | 3 -> 2.99
+mute/mute_music2.json                                        6 of 117 leaves differ
+     /D_die_while_muted/before/t | 1.15 -> 1.1
+     /E_pause_while_muted/paused_muted/t | 1.27 -> 1.23
+     /E_pause_while_muted/resumed_muted/t | 1.96 -> 1.93
+     /E_pause_while_muted/unmuted/t | 2.83 -> 2.78
+     /G_mute_on_title/playing_muted/t | 1.46 -> 1.45
+     /G_mute_on_title/unmuted/t | 2.55 -> 2.54
+pipe/probe_pipe.json                                         IDENTICAL (28 leaves)
+pipe4/probe_pipe4.json                                       IDENTICAL (56 leaves)
+qblocks/qblocks.json                                         IDENTICAL (647 leaves)
+realtime/realtime_check.json                                 6 of 34 leaves differ
+     /after_run/frame | 604 -> 607
+     /hurry_music_sequence[3][0] | 6.1 -> 6.0
+     /jump_sound_pool | 30 -> 34
+     /music/t | 0.239009 -> 0.19594
+     /music_after_1.5s/t | 1.747615 -> 1.699814
+     /title_logic_hz | 59.57 -> 59.96
+subframe.json                                                IDENTICAL (5 leaves)
+viewport/viewport_check.json                                 IDENTICAL (275 leaves)
+w2/probe_lift_wrap.json                                      IDENTICAL (23 leaves)
+w2/probe_lifts_1-2.json                                      IDENTICAL (1070 leaves)
+w2/probes_w2.json                                            7 of 218 leaves differ
+     /carryover/1-4_end/seq[1][1] | clearscreen -> intro
+     /carryover/1-4_end/seq[1][2] | 1-4 -> 2-1
+     /carryover/1-4_end/seq[2][0] | <absent> -> 3363
+     /carryover/1-4_end/seq[2][1] | <absent> -> play
+     /carryover/1-4_end/seq[2][2] | <absent> -> 2-1
+     /carryover/1-4_end/state/level | 1-4 -> 2-1
+w2/warp/warp2/warp2_trace.json                               66 of 1010 leaves differ
+     /build | /hutian/builds/build-5/game/w1 -> /hutian/builds/build-6/game/build-6
+     /events[14]/enemy | <absent> -> goomba
+     /events[14]/type | goomba -> stomp
+     /events[16]/enemy | <absent> -> goomba
+     /events[16]/type | goomba -> stomp
+     /events[21]/enemy | <absent> -> koopa
+w2/warp/warp3/warp3_trace.json                               24 of 987 leaves differ
+     /build | /hutian/builds/build-5/game/w1 -> /hutian/builds/build-6/game/build-6
+     /events[14]/enemy | <absent> -> goomba
+     /events[14]/type | goomba -> stomp
+     /events[16]/enemy | <absent> -> goomba
+     /events[16]/type | goomba -> stomp
+     /events[21]/enemy | <absent> -> koopa
+w2/warp/warp4/warp4_trace.json                               24 of 987 leaves differ
+     /build | /hutian/builds/build-5/game/w1 -> /hutian/builds/build-6/game/build-6
+     /events[14]/enemy | <absent> -> goomba
+     /events[14]/type | goomba -> stomp
+     /events[16]/enemy | <absent> -> goomba
+     /events[16]/type | goomba -> stomp
+     /events[21]/enemy | <absent> -> koopa
+w3/probe_lifts_1-3.json                                      IDENTICAL (565 leaves)
+w3/probe_para2.json                                          IDENTICAL (83 leaves)
+w3/probes_w3.json                                            IDENTICAL (1185 leaves)
+w4/firebar_contact_20f.json                                  IDENTICAL (75 leaves)
+w4/firebar_star_fall_check.json                              IDENTICAL (73 leaves)
+w4/firebar_star_pinned.json                                  IDENTICAL (28 leaves)
+w4/probes_w4.json                                            7 of 1286 leaves differ
+     /bowser_fireballs/axe_sequence[1][1] | clearscreen -> intro
+     /bowser_fireballs/axe_sequence[1][2] | 1-4 -> 2-1
+     /bowser_fireballs/axe_sequence[2][0] | <absent> -> 1336
+     /bowser_fireballs/axe_sequence[2][1] | <absent> -> play
+     /bowser_fireballs/axe_sequence[2][2] | <absent> -> 2-1
+     /bowser_fireballs/events_end[4] | allclear -> intro

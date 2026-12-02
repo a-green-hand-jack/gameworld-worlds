@@ -1,0 +1,164 @@
+"""World 1-2 probes: piranha plants (hide near), enterable pipe -> coin room -> back, multi-coin brick in the coin room, power/lives/coins/score carried across level ends.
+usage: probes_w2.py BUILD OUT_DIR   (teleports/state edits are instrumentation and labelled in the output; keys are real inputs)"""
+import sys, os, json, traceback
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+BUILD, OUT = sys.argv[1:3]
+R = {}
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
+def guard(name):
+    def deco(fn):
+        if ONLY and name not in ONLY: return fn
+        try: R[name] = fn()
+        except Exception as e:
+            R[name] = {'error': repr(e), 'tb': traceback.format_exc()[-800:]}; print('FAILED', name, e, flush=True)
+        json.dump(R, open(os.path.join(OUT, 'probes_w2%s.json' % ('_' + '_'.join(sorted(ONLY)) if ONLY else '')), 'w'), indent=1)
+        return fn
+    return deco
+os.makedirs(OUT, exist_ok=True)
+
+def to_main(P):
+    n = 0
+    while P.S()['area'] != 'main' and n < 1500: P.step(1); n += 1
+    P.step(2)
+
+def put(P, x, feet, power=None, inv=0, camx=None):
+    P.js("(()=>{const g=SMB.game,p=g.player; p.x=%f; p.y=%f-p.h; p.vx=0; p.vy=0; p.onGround=true; p.riding=null; p.invuln=%d; g.camX=%s;})()" % (x, feet, inv, 'Math.max(0,Math.min(g.area.pxWidth-256,p.x-96))' if camx is None else camx))
+    if power is not None: P.js("SMB.game.player.power=%d; SMB.game.player.setSize(); SMB.game.power=%d; SMB.game.player.y=%f-SMB.game.player.h" % (power, power, feet))
+
+@guard('piranha')
+def _():
+    out = {}
+    P = Probe(BUILD, '1-2', OUT); to_main(P)
+    # the plant on the pipe at tile x=103 (Mario can enter that pipe) and the one at 109
+    for tile in (103, 109):
+        res = []
+        pipe_cx = tile * 16 + 16
+        for d in (0, 20, 32, 34, 40, 80):
+            for side in ((-1,) if d == 0 else (-1, 1)):
+                # Mario on the ground beside the pipe (for d=0 on top of the pipe), invulnerable so that a plant cannot kill him mid-test
+                feet = 208
+                ptop = P.js("(()=>{const a=SMB.game.area; for(let r=0;r<15;r++) if(a.solid(%d,r)) return r*16; return null})()" % tile)
+                if d == 0: put(P, pipe_cx - 6, ptop, inv=99999)
+                else: put(P, pipe_cx + side * d - 6, 208 if tile == 103 else 208, inv=99999)
+                P.step(3)
+                mx = 0
+                for f in range(420):
+                    r = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='piranha'&&Math.abs(e.x+6-%d)<10); return e?e.rise:-1})()" % pipe_cx)
+                    mx = max(mx, r)
+                    if d: put(P, pipe_cx + side * d - 6, 208, inv=99999, camx=None)
+                    P.step(1)
+                res.append({'dist_px': d * side, 'max_rise_px_over_420f': mx})
+        out['pipe_%d' % tile] = res
+        P.shot('w2_piranha_%d_last' % tile)
+    # screenshot of an open plant
+    put(P, 103 * 16 + 16 + 90, 208, inv=99999)
+    for f in range(200):
+        r = P.js("(()=>{const e=SMB.game.enemies.find(e=>e.type==='piranha'&&Math.abs(e.x+6-%d)<10); return e?e.rise:-1})()" % (103 * 16 + 16))
+        if r >= 23: P.shot('w2_piranha_out'); break
+        P.step(1)
+    P.close(); return out
+
+@guard('coinroom')
+def _():
+    P = Probe(BUILD, '1-2', OUT); to_main(P)
+    s0 = P.S(); f0 = s0['frame']
+    # instrumentation: stand on top of the pipe at tile 103 (a human walks there); the entry itself is the real Down key
+    ptop = 10 * 16  # pipe (103,10): top surface at tile row 10
+    put(P, 103 * 16 + 10, ptop, inv=0, power=1); P.step(5)
+    P.shot('w2_on_pipe')
+    P.d.set('down', True)
+    seq = []; n = 0
+    while n < 200:
+        s = P.S()
+        if not seq or seq[-1][1] != s['state'] or seq[-1][2] != s['area']: seq.append((n, s['state'], s['area']))
+        if s['area'] == 'coinroom' and s['state'] == 'play': break
+        P.step(1); n += 1
+    P.d.set('down', False)
+    P.step(60); P.shot('w2_coinroom_enter')
+    s1 = P.S()
+    res = {'enter_sequence': seq, 'state_in_room': {k: s1[k] for k in ('state', 'area', 'x', 'y', 'coins', 'score', 'time', 'power')}, 'music': P.js("SMB.Sound.musicName"),
+           'camX': P.js("SMB.game.camX"), 'sounds': [(s['f'] - f0, s['k'], s['a'][:1]) for s in P.d.sounds() if s['f'] >= f0 and s['k'] in ('play', 'playMusic', 'stopMusic')][:10]}
+    # walk right along the floor collecting the 9 coins of the bottom row
+    c0 = s1['coins']; P.d.set('right', True); n = 0
+    while n < 300 and P.S()['x'] < 12 * 16 - 20: P.step(1); n += 1
+    P.d.set('right', False); P.step(20)
+    s2 = P.S(); res['after_floor_walk'] = {'coins_gained': s2['coins'] - c0, 'x': s2['x'], 'score_gain': s2['score'] - s1['score'], 'frames': n}
+    P.shot('w2_coinroom_floor_coins')
+    # multi-coin brick (12,9): jump under it repeatedly for 5 s, count coins
+    P.js("(()=>{const p=SMB.game.player; p.x=12*16+2; p.vx=0;})()"); P.step(3)
+    c1 = P.S()['coins']; hits = 0
+    for i in range(12):
+        P.d.set('A', True); P.step(14); P.d.set('A', False); P.step(26)
+    s3 = P.S()
+    res['multicoin_brick_12_9'] = {'coins_gained_in_12_jumps': s3['coins'] - c1, 'coins_total_now': s3['coins'], 'score_gain': s3['score'] - s2['score']}
+    P.shot('w2_coinroom_multicoin')
+    # exit: walk right into the horizontal pipe at (13,11)
+    P.js("(()=>{const p=SMB.game.player; p.x=12*16; p.y=192-p.h; p.vx=0; p.vy=0; p.onGround=true;})()"); P.step(3)
+    P.d.set('right', True); seq = []; n = 0
+    while n < 400:
+        s = P.S()
+        if not seq or seq[-1][1] != s['state'] or seq[-1][2] != s['area']: seq.append((n, s['state'], s['area'], round(s['x'], 1)))
+        if s['area'] == 'main' and s['state'] == 'play': break
+        P.step(1); n += 1
+    P.d.set('right', False); P.step(30)
+    s4 = P.S(); P.shot('w2_coinroom_exit')
+    res['exit_sequence'] = seq
+    res['after_exit'] = {k: s4[k] for k in ('state', 'area', 'x', 'y', 'camX', 'coins', 'score', 'time', 'power')}
+    res['exit_pipe_tile_x'] = 115
+    P.close(); return res
+
+# ------------------------------------------------------------------ carry-over of power / lives / coins / score from 1-1 -> 1-2 -> 1-3 -> 1-4 (instrumented: state edits and teleports before each flagpole; the flagpole/castle sequences are the game's)
+@guard('carryover')
+def _():
+    out = {}
+    P = Probe(BUILD, '1-1', OUT)
+    P.js("(()=>{const g=SMB.game,p=g.player; g.lives=5; g.coins=7; g.score=12300; g.player.power=2; p.setSize(); g.power=2;})()")
+    def finish(label, flag_tile, area_name, nxt):
+        # teleport a little before the pole and walk into it with the real Right key
+        P.js("(()=>{const g=SMB.game,p=g.player; const a=g.area; let y=null; for(let r=14;r>=0;r--){ if(!a.solid(%d,r)&&a.solid(%d,r+1)){y=(r+1)*16;break;} } p.x=%d*16-60; p.y=y-p.h; p.vx=0;p.vy=0;p.onGround=true;p.invuln=0; g.camX=Math.max(0,Math.min(a.pxWidth-256,p.x-96)); })()" % (flag_tile - 4, flag_tile - 4, flag_tile))
+        P.step(3)
+        before = P.S()
+        P.d.set('right', True); P.d.set('B', True); n = 0; seq = []
+        while n < 3000:
+            s = P.S()
+            if not seq or seq[-1][1] != s['state'] or seq[-1][2] != s['level']: seq.append((n, s['state'], s['level'], s['area']))
+            if s['state'] == 'play' and s['level'] == nxt and n > 10: break
+            if s['state'] in ('clearscreen', 'title'): break
+            if s['state'] == 'play' and s['level'] != nxt and n > 400: P.js("SMB.Input.set('right',true)")
+            P.step(1); n += 1
+        P.d.set('right', False); P.d.set('B', False); P.step(5)
+        a = P.S()
+        out[label] = {'before_flag': {k: before[k] for k in ('level', 'lives', 'coins', 'score', 'power', 'time')}, 'seq': seq[:12], 'at_next_level_start': {k: a[k] for k in ('state', 'level', 'area', 'lives', 'coins', 'score', 'power', 'time')}}
+        P.shot('w2_carry_' + label)
+    finish('1-1_to_1-2', 198, 'main', '1-2')
+    to_main(P)
+    P.shot('w2_carry_1-2_main')
+    # 1-2 main -> exit area through the horizontal pipe at tile 166 (Mario put left of it, real Right key enters)
+    P.js("(()=>{const g=SMB.game,p=g.player; p.x=163*16; p.y=160-p.h; p.vx=0;p.vy=0;p.onGround=true; g.camX=163*16-96;})()")
+    P.step(3); P.d.set('right', True); n = 0
+    while P.S()['area'] != 'exit' and n < 400: P.step(1); n += 1
+    P.d.set('right', False)
+    out['1-2_exit_pipe'] = {'frames_to_exit_area': n, 'state': {k: P.S()[k] for k in ('state', 'area', 'lives', 'coins', 'score', 'power')}}
+    while P.S()['state'] != 'play': P.step(1)
+    finish('1-2_to_1-3', 22, 'exit', '1-3')
+    finish('1-3_to_1-4', 152, 'main', '1-4')
+    # 1-4: from the left end of the bridge walk to the axe with Bowser alive (small jump onto the step with the axe)
+    P.js("(()=>{const g=SMB.game,p=g.player; p.x=2056; p.y=130-p.h; p.vx=0;p.vy=0;p.onGround=false; g.camX=2056-96;})()")
+    P.js("SMB.game.player.invuln=99999")  # instrumented: flames/firebars must not interrupt the walk to the axe
+    P.step(5); P.d.set('right', True); P.d.set('B', True); n = 0
+    while P.S()['state'] in ('play',) and n < 1500:
+        P.d.set('A', n % 50 < 20); P.step(1); n += 1
+    P.d.set('right', False); P.d.set('A', False); P.d.set('B', False)
+    seq = []
+    for i in range(1400):
+        st = P.S()
+        if not seq or seq[-1][1] != st['state']: seq.append((st['frame'], st['state'], st['level']))
+        if st['state'] in ('clearscreen', 'title', 'gameover'): break
+        P.step(2)
+    st = P.S(); P.shot('w2_carry_end')
+    out['1-4_end'] = {'seq': seq, 'state': {k: st[k] for k in ('state', 'level', 'lives', 'coins', 'score', 'power')}}
+    P.close()
+    return out
+
+print(json.dumps({k: (v if isinstance(v, dict) and 'error' in v else 'ok') for k, v in R.items()}, indent=1))

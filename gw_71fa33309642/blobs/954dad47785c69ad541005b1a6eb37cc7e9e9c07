@@ -1,0 +1,156 @@
+"""Fireball / multi-coin / 100-coin / pipe+bonus room / pause / mute / checkpoint probes (deterministic stepping)."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+
+OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+R = {}
+d = None
+def S(): return d.state()
+def shot(n): d.shot(os.path.join(OUT, n + '.png'))
+SND = {}
+def _acc():
+    for k, v in d.sound_summary().items(): SND[k] = SND.get(k, 0) + v
+def fresh(clear=True):
+    global d
+    if d: _acc(); d.close()
+    d = Drive(sys.argv[1], scale=2); d.start_game()
+    if clear: d.js("(()=>{const a=SMB.game.area; for(let c=0;c<27;c++) for(let r=0;r<13;r++) a.set(c,r,0);})()")
+def tp(x, y=None, power=None):
+    d.js("""(()=>{const g=SMB.game,p=g.player,a=g.area; %s p.x=%f; p.y=%s; p.vx=0; p.vy=0; p.onGround=true; p.facing=1; p.invuln=0;
+      g.camX=Math.max(0,Math.min(a.pxWidth-256,p.x-80));
+      a.enemyDefs.forEach((e,i)=>{a.spawned[i]=true;}); g.enemies=[]; g.items=[]; g.fireballs=[]; g.time=400;
+      for(const k of ['left','right','A','B','down']) SMB.Input.set(k,false);})()""" % (
+        ('p.power=%d; p.setSize(); g.power=%d;' % (power, power)) if power is not None else '', x, ('%f' % y) if y is not None else '208-p.h'))
+    d.step(3)
+def spawn(kind, x, y=12):
+    d.js("(()=>{const g=SMB.game; g.enemies.push(SMB.makeEnemy(g,{type:'%s',x:%f,y:%d}));})()" % (kind, x, y))
+def release():
+    for k in ('left', 'right', 'A', 'B', 'down', 'up'): d.set(k, False)
+
+# ---------------- fireball (flat cleared arena at the start)
+fresh(); tp(40, power=2)
+d.tap('B', 1); fb = []
+for i in range(60):
+    d.step(1)
+    fl = d.js("SMB.game.fireballs.map(f=>[+f.x.toFixed(1),+f.y.toFixed(1)])")
+    fb.append(fl[0] if fl else None)
+    if i == 12: shot('m1_fireball_flying')
+R['fireball_first_taps'] = {'positions_every_4f': fb[::4]}
+ys = [p[1] for p in fb if p]; R['fireball_bounce'] = {'y_min': min(ys), 'y_max': max(ys), 'floor_top': 208}
+tp(40, power=2)
+d.hold(['B'], 1); d.step(1); d.hold(['B'], 1); d.step(1); d.hold(['B'], 1); d.step(1)
+R['fireball_limit_after_3_quick_taps'] = d.js("SMB.game.fireballs.length")
+shot('m1_fireballs_two_max')
+tp(40, power=2); spawn('goomba', 9); spawn('koopa', 12); sc0 = S()['score']
+d.tap('B', 1)
+for i in range(70):
+    d.step(1)
+    if i in (20, 40):
+        pass
+    if S()['score'] != sc0 and 'first' not in R:
+        R['first'] = i
+    if i % 10 == 0: pass
+    if len(d.js("SMB.game.fireballs"))==0 and i>5 and i % 12 == 0 and S()['score'] - sc0 < 100: d.tap('B', 1)
+    if i % 12 == 0 and len(d.js("SMB.game.fireballs")) == 0: d.tap('B', 1)
+d.step(30); shot('m1_fireball_kills')
+R['fireball_kills'] = {'score_gain': S()['score'] - sc0, 'enemies_left': [(e['t'], e['dying']) for e in S()['enemies']]}
+del R['first']
+# fireball vs koopa: points; vs shell
+# ---------------- brick break score (isolated): big Mario, brick over cleared arena
+fresh(clear=False); 
+d.js("(()=>{const a=SMB.game.area; for(let c=26;c<80;c++) for(let r=0;r<13;r++) if(c<28||c>31) a.set(c,r,0); a.set(20,9,2); a.set(21,9,2);})()")
+tp(20 * 16 + 2, power=1)
+sc0 = S()['score']; coins0 = S()['coins']
+d.set('A', True); n = 0
+while n < 40 and d.js("SMB.game.area.get(20,9)") == 2: d.step(1); n += 1
+d.set('A', False); d.step(8); shot('m2_brick_break_big'); 
+R['brick_break_big'] = {'score_gain': S()['score'] - sc0, 'tile_now': d.js("SMB.game.area.get(20,9)")}
+d.step(60)
+# small Mario against a brick: bump only
+d.js("(()=>{const g=SMB.game,p=g.player; p.power=0;p.setSize();g.power=0;p.x=21*16+2;p.y=208-p.h;p.vy=0;p.vx=0;p.onGround=true;})()"); d.step(3)
+sc0 = S()['score']; d.set('A', True); d.step(25); d.set('A', False); d.step(10)
+R['brick_bump_small'] = {'score_gain': S()['score'] - sc0, 'tile_now': d.js("SMB.game.area.get(21,9)")}
+release()
+
+# ---------------- multi-coin brick: tight hitting (new level, no clearing), small Mario, tap A repeatedly
+fresh(clear=False); tp(94 * 16 + 2, power=0); c0 = S()['coins']; sc0 = S()['score']; f0 = S()['frame']; log = []
+for i in range(30):
+    d.set('A', True); d.step(12); d.set('A', False)
+    # wait until landed
+    k = 0
+    while not d.js("SMB.game.player.onGround") and k < 60: d.step(1); k += 1
+    c = S()['coins']; log.append((S()['frame'] - f0, c - c0, d.js("SMB.game.area.get(94,9)")))
+    if d.js("SMB.game.area.get(94,9)") == 4: break
+R['multi_coin_tight'] = {'hits_log_(frame,coins,tile)': log, 'coins': S()['coins'] - c0, 'score': S()['score'] - sc0}
+shot('m3_multicoin_done')
+# slow hitter: one hit every ~ 90 frames: how many coins before it turns used
+fresh(clear=False); tp(94 * 16 + 2, power=0); c0 = S()['coins']; f0 = S()['frame']; log = []
+for i in range(30):
+    d.set('A', True); d.step(12); d.set('A', False); d.step(78)
+    log.append((S()['frame'] - f0, S()['coins'] - c0, d.js("SMB.game.area.get(94,9)")))
+    if d.js("SMB.game.area.get(94,9)") == 4: break
+R['multi_coin_slow'] = {'log': log}
+
+# ---------------- 100 coins -> 1-up
+fresh(); d.js("SMB.game.coins=98"); l0 = S()['lives']; sc0 = S()['score']
+d.js("SMB.game.addCoin()"); d.js("SMB.game.addCoin()"); d.step(2)
+R['hundred_coins'] = {'coins_after': S()['coins'], 'lives': (l0, S()['lives'])}
+
+# ---------------- pause / mute
+fresh(); x0 = S()['x']; d.tap('start', 1); d.step(1); pz = d.js("SMB.game.paused"); d.set('right', True); d.step(20); x1 = S()['x']; shot('m4_paused'); t0 = S()['time']; d.step(100)
+R['pause'] = {'paused': pz, 'x_moved_while_paused': x1 - x0, 'time_ticks_lost_while_paused': t0 - S()['time']}
+d.set('right', False); d.tap('start', 1); d.step(1); R['pause']['paused_after_second_press'] = d.js("SMB.game.paused")
+d.js("0"); R['mute'] = {}; d.tap('mute', 1); R['mute']['muted_after_M'] = d.js("SMB.Sound.muted"); d.tap('mute', 1); R['mute']['muted_after_M_again'] = d.js("SMB.Sound.muted")
+
+# ---------------- pipe -> bonus room -> side pipe
+fresh(clear=False); tp(57 * 16 + 5, y=9 * 16 - 27 + 0, power=1)
+d.js("(()=>{const p=SMB.game.player; p.y=9*16-p.h;})()"); d.step(2); shot('m5_on_pipe')
+seq = []; d.set('down', True)
+for i in range(300):
+    d.step(1); s = S()['state'] + '/' + (S()['area'] or '')
+    if not seq or seq[-1][1] != s: seq.append((i, s))
+    if i == 20: shot('m5_pipe_entering')
+    if s.endswith('coinroom') and S()['state'] == 'play': break
+d.set('down', False); d.step(30); shot('m5_coinroom_start')
+R['pipe_enter'] = {'transitions': seq, 'player_pos': (S()['x'], S()['y']), 'camX': S()['camX'], 'time': S()['time']}
+# collect coins: sweep along rows. Count coin tiles
+tiles = d.js("(()=>{const a=SMB.game.area;let n=0;for(let c=0;c<a.pxWidth/16;c++)for(let r=0;r<15;r++) if(a.get(c,r)===16) n++; return n})()")
+R['coinroom'] = {'coin_tiles': tiles, 'pxWidth': d.js("SMB.game.area.pxWidth"), 'scrollLock': d.js("SMB.game.area.scrollLock")}
+c0 = S()['coins']
+d.set('right', True); d.set('B', True); n = 0
+hit = 0
+while n < 700 and S()['state'] == 'play' and S()['area'] == 'coinroom':
+    d.step(1); n += 1
+    s = S()
+    if s['ground'] and n % 17 == 0: d.set('A', True)
+    elif n % 17 == 8: d.set('A', False)
+    if n == 120: shot('m5_coinroom_run')
+d.set('A', False); d.set('right', False); d.set('B', False)
+R['coinroom']['coins_collected_running_right_jumping'] = S()['coins'] - c0
+R['coinroom']['state_after'] = (S()['state'], S()['area'], S()['x'])
+d.step(10); shot('m5_coinroom_end')
+# keep going: side pipe is at col 12 row 11
+seq = []
+for i in range(400):
+    s = S(); st = s['state'] + '/' + (s['area'] or '')
+    if not seq or seq[-1][1] != st: seq.append((i, st))
+    if s['area'] == 'main' and s['state'] == 'play': break
+    d.set('right', True); d.step(1)
+d.set('right', False); d.step(20); shot('m5_exit_main')
+R['pipe_exit'] = {'transitions': seq, 'x': S()['x'], 'camX': S()['camX'], 'area': S()['area']}
+
+# ---------------- checkpoint: die after passing col 82
+fresh(clear=False); tp(90 * 16, power=0); d.step(5)
+d.js("(()=>{const g=SMB.game,p=g.player; g.camX=p.x-80;})()"); d.step(5)
+R['checkpoint_flag_after_passing_82'] = d.js("SMB.game.checkpointReached")
+d.js("SMB.game.killPlayer(false)")
+m = 0
+while m < 900 and not (S()['state'] == 'play' and m > 20): d.step(5); m += 5
+R['checkpoint_respawn'] = {'x': S()['x'], 'camX': S()['camX'], 'lives': S()['lives'], 'time': S()['time']}
+shot('m6_checkpoint_respawn')
+_acc(); R['sound_calls'] = SND
+R['console_errors'] = d.errors
+json.dump(R, open(os.path.join(OUT, 'probes_misc.json'), 'w'), indent=1, default=str)
+print(json.dumps(R, default=str))
+d.close()

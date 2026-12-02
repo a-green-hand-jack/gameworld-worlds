@@ -1,0 +1,57 @@
+"""Shared helpers for the per-level probes of builds with 1-2..1-4 (deterministic stepping; teleports are instrumentation)."""
+import os, json, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+
+
+class Probe:
+    def __init__(self, build, level, out, scale=2, via_log=None):
+        """level: start directly at `#level=X` (teleporting probes), or via_log=(campaign.json, 'X'): play the real
+        keyboard log from the title until level X is in 'play' (no state edits, i.e. a natural arrival)."""
+        self.out = out; os.makedirs(out, exist_ok=True)
+        self.R = {}
+        if via_log:
+            from replay_log import HOOK, unrle
+            self.d = Drive(build, hash_="", scale=scale)
+            self.js(HOOK)
+            log = unrle(json.load(open(via_log[0]))['log_rle'])
+            self.js("RP.startFromTitle((n) => SMB.step(n))")
+            self.js("RP.setLog(%s)" % json.dumps(log))
+            n = 0
+            while True:
+                r = self.js("RP.runManual(5)")
+                if r['info']['lv'] == via_log[1] and r['info']['st'] == 'play': break
+                n += 5
+                if r['done'] or n > 20000: raise RuntimeError('level not reached: %s' % r['info'])
+            self.js("RP.press(0)")
+            self.arrival = r['info']
+            return
+        self.d = Drive(build, hash_="#level=" + level, scale=scale)
+        self.d.start_game()
+        self.step_until('play', 800)
+
+    def S(self): return self.d.state()
+    def step(self, n=1): return self.d.step(n)
+    def js(self, c): return self.d.js(c)
+    def shot(self, n): self.d.shot(os.path.join(self.out, n + '.png'))
+    def ev(self, t=None, since=0): return [e for e in self.d.events() if (t is None or e['type'] == t) and e['frame'] >= since]
+    def step_until(self, st, maxf=600):
+        n = 0
+        while self.S()['state'] != st and n < maxf: self.d.step(1); n += 1
+        return n
+    def keys_off(self):
+        for k in ['left', 'right', 'A', 'B', 'down']: self.d.set(k, False)
+    def tp(self, x, y=None, power=None, safe=True, clear_enemies=False):
+        """put Mario at pixel x (feet on the first free-standing tile at/after x unless y given)"""
+        self.js("""(()=>{const g=SMB.game,p=g.player,a=g.area; let x=%f,y=%s;
+          if(y===null){ let found=false; for(let c=Math.floor(x/16); c<Math.floor(x/16)+40 && !found; c++){ for(let r=2;r<15;r++){ if(a.solid(c,r)&&!a.solid(c,r-1)&&!a.solid(c,r-2)&&(r<2||!a.solid(c,r-3))){ x=c*16+2; y=r*16-p.h; found=true; break; } } } }
+          p.x=x; p.y=y; p.vx=0; p.vy=0; p.onGround=true; p.facing=1; p.riding=null;
+          const maxCam=a.pxWidth-256; g.camX=Math.max(0,Math.min(maxCam,p.x-80));
+          %s
+          for(const k of ['left','right','A','B','down']) SMB.Input.set(k,false);})()""" % (x, 'null' if y is None else y, ('g.enemies=[];g.items=[];g.fireballs=[];' if clear_enemies else '')))
+        if power is not None:
+            self.js("SMB.game.player.power=%d; SMB.game.player.setSize(); SMB.game.power=%d" % (power, power))
+        self.step(3)
+    def save(self, name):
+        json.dump(self.R, open(os.path.join(self.out, name), 'w'), indent=1)
+    def close(self): self.d.close()

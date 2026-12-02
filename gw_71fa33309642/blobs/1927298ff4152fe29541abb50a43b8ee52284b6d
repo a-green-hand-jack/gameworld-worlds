@@ -1,0 +1,48 @@
+"""1-4 firebar at tile (30,10): contact by power (1/5/20 frames after Mario is put on a ball) and star Mario pinned on a ball for 100 frames.
+usage: probe_firebar_star.py BUILD OUT_DIR   -> firebar_contact_20f.json, firebar_star_pinned.json, firebar_star_fall_check.json
+Mario is teleported onto ball 3 of the bar (instrumentation). In the contact test he is not held there, so rows for a star Mario that read 'dying'
+at frame 20 are checked in the fall check: he drops into the pit below the bar."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+BUILD, OUT = sys.argv[1:3]
+os.makedirs(OUT, exist_ok=True)
+cx, cy = 30 * 16 + 8, 10 * 16 + 8
+BALL = "(()=>{const e=SMB.game.enemies.filter(e=>e.type==='firebar'&&Math.abs(e.cx-%d)<9&&Math.abs(e.cy-%d)<9)[0]; return e.balls()[3]})()" % (cx, cy)
+
+def onball(Q):
+    b = Q.js(BALL)
+    Q.js("(()=>{const g=SMB.game,p=g.player; p.x=%f-p.w/2; p.y=%f-p.h/2; p.vx=0;p.vy=0; g.camX=Math.max(0,p.x-100);})()" % (b[0], b[1]))
+
+def new(power, star):
+    Q = Probe(BUILD, '1-4', OUT)
+    Q.js("(()=>{const g=SMB.game,p=g.player; p.x=%f;p.y=40;p.vx=0;p.vy=0;p.invuln=0; g.camX=%f; p.power=%d; p.setSize(); g.power=%d; p.star=%d;})()" % (cx - 120, cx - 210, power, power, star))
+    Q.step(3)
+    return Q
+
+res = {}
+for name, power, star in (('small', 0, 0), ('big', 1, 0), ('fire', 2, 0), ('star_small', 0, 500), ('star_big', 1, 500)):
+    Q = new(power, star); onball(Q); out = []
+    for f in (1, 5, 20):
+        Q.step(f - (out[-1][0] if out else 0)); s = Q.S(); out.append((f, s['state'], s['power'], s['dead'], s['invuln']))
+    res[name] = out; Q.close()
+json.dump(res, open(os.path.join(OUT, 'firebar_contact_20f.json'), 'w'), indent=1)
+
+res = {}
+for name, star in (('star_small', 500), ('no_star_small', 0)):
+    Q = new(0, star); rows = []
+    for f in range(120):
+        onball(Q)
+        Q.step(1); s = Q.S()
+        if f % 20 == 0 or s['dead']: rows.append((f, s['state'], s['dead'], s.get('star')))
+        if s['dead']: break
+    res[name] = rows; Q.close()
+json.dump(res, open(os.path.join(OUT, 'firebar_star_pinned.json'), 'w'), indent=1)
+
+Q = new(0, 500); onball(Q); rows = []
+for f in range(24):
+    Q.step(1); rows.append((f + 1, round(Q.js("SMB.game.player.y"), 1), Q.S()['state']))
+res = {'star_small_not_held': rows, 'note': 'Mario with a star, put on a ball and then left alone: his y keeps growing (falls into the pit) until the death state'}
+json.dump(res, open(os.path.join(OUT, 'firebar_star_fall_check.json'), 'w'), indent=1)
+Q.close()
+print('done')

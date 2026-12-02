@@ -1,0 +1,22 @@
+"""Unknown or odd #level values: does Enter start a normal 1-1? usage: probe_level_hash_play.py BUILD OUT.json"""
+import sys, json, os
+from playwright.sync_api import sync_playwright
+build, out = sys.argv[1:3]
+res = {}
+with sync_playwright() as pw:
+    b = pw.chromium.launch(args=["--no-sandbox"])
+    for h in ['#level=9-9', '#level=abc', '#level=', '#level=1-5', '#level=2-1', '#level=1-4', '#level=__proto__', '#level=constructor']:
+        pg = b.new_context(viewport={"width": 512, "height": 480}).new_page(); errs = []; fails = []
+        pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("requestfailed", lambda r: fails.append(r.url))
+        pg.goto("file://" + os.path.abspath(build) + "/index.html?manual" + h); pg.wait_for_function("window.SMB && SMB.loaded", timeout=30000)
+        S = lambda: pg.evaluate("({state: SMB.game.state, level: SMB.game.levelId, area: SMB.game.area && SMB.game.area.name, lives: SMB.game.lives})")
+        r = {"before": S()}
+        pg.evaluate("SMB.Input.set('start', true)"); pg.evaluate("SMB.step(2)"); pg.evaluate("SMB.Input.set('start', false)")
+        n = 0
+        while S()['state'] != 'play' and n < 400: pg.evaluate("SMB.step(5)"); n += 5
+        r["after_enter"] = S(); r["frames_to_play"] = n
+        pg.evaluate("SMB.step(120)"); r["after_120f"] = S(); r["page_errors"] = errs; r["failed_requests"] = len(fails)
+        res[h] = r; pg.context.close()
+    b.close()
+json.dump(res, open(out, "w"), indent=1)
+for k, v in res.items(): print(k, v["before"]["level"], '->', v["after_enter"], v["page_errors"])

@@ -1,0 +1,218 @@
+"""Enemy / damage / death probes for build-1 style builds (deterministic stepping, Mario placed in a cleared arena)."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+
+OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+d = Drive(sys.argv[1], scale=2); d.start_game()
+R = {}
+def S(): return d.state()
+def shot(n): d.shot(os.path.join(OUT, n + '.png'))
+def ev(t, since=0): return [e for e in d.events() if e['type'] == t and e['frame'] >= since]
+def release():
+    for k in ('left', 'right', 'A', 'B', 'down', 'up'): d.set(k, False)
+
+# find a flat arena: 20 empty columns above a solid floor at row 13
+ARENA = 0
+d.js("(()=>{const a=SMB.game.area; for(let c=0;c<27;c++) for(let r=0;r<13;r++) a.set(c,r,0);})()")
+R['arena_note'] = 'cols 0..26 of 1-1 emptied above the floor (instrumentation) so enemies/blocks do not interfere'
+
+SND = {}
+def _acc():
+    for k, v in d.sound_summary().items(): SND[k] = SND.get(k, 0) + v
+def fresh():
+    global d
+    _acc(); d.close(); d = Drive(sys.argv[1], scale=2); d.start_game()
+    d.js("(()=>{const a=SMB.game.area; for(let c=0;c<27;c++) for(let r=0;r<13;r++) a.set(c,r,0);})()")
+def settle_play():
+    n = 0
+    while S()['state'] != 'play' and n < 900: d.step(5); n += 5
+    return n
+
+def arena(power=0, star=False, x_off=2):
+    d.js("""(()=>{const g=SMB.game,p=g.player,a=g.area; const x0=%d*16+%d*16;
+      release=0; p.x=x0; p.y=208-p.h; p.vx=0; p.vy=0; p.onGround=true; p.facing=1; p.invuln=0; p.star=0; p.dead=false;
+      g.transform && 0; p.power=%d; p.setSize(); p.y=208-p.h; g.power=%d;
+      g.camX=Math.max(0,x0-80); a.enemyDefs.forEach((e,i)=>{a.spawned[i]=true;}); g.enemies=[]; g.items=[]; g.fireballs=[]; g.effects=[]; g.time=400;
+      })()""" % (ARENA, x_off, power, power))
+    release(); d.step(4)
+
+def spawn(kind, tile_x, tile_y=12):
+    d.js("(()=>{const g=SMB.game; const e=SMB.makeEnemy(g,{type:'%s',x:%f,y:%d}); g.enemies.push(e);})()" % (kind, ARENA + tile_x, tile_y))
+
+def player(): return d.js("(()=>{const p=SMB.game.player;return {x:p.x,y:p.y,vx:p.vx,vy:p.vy,power:p.power,invuln:p.invuln,dead:p.dead,star:p.star,onGround:p.onGround,w:p.w,h:p.h}})()")
+
+# ---- 1. Goomba: stomp from above (Mario dropped onto it = instrumentation; then bounce measured with / without A held)
+def drop_on(kind_idx=0, hold_a=False, power=0):
+    arena(power); spawn('goomba', 6); e0 = S()['enemies'][0]; sc0 = S()['score']
+    d.js("(()=>{const g=SMB.game,p=g.player,e=g.enemies[0]; p.x=e.x+1; p.y=e.y-46; p.vy=1; p.vx=0; p.onGround=false;})()")
+    if hold_a: d.set('A', True)
+    ys = []; fl = None; k = 0
+    for i in range(120):
+        d.step(1); s = S(); ys.append(round(s['y'], 1))
+        if fl is None and s['score'] != sc0: fl = i; shot('e1_goomba_stomp_%s' % ('A' if hold_a else 'noA')); sc_gain = s['score'] - sc0
+    d.set('A', False)
+    apex = min(ys[fl:fl + 40]) if fl is not None else None
+    return {'stomp_frame': fl, 'score_gain': sc_gain if fl is not None else 0, 'enemy_after_5f': None, 'bounce_apex_y': apex, 'floor_y': 194 if power == 0 else 181}
+R['goomba_stomp_noA'] = drop_on(hold_a=False)
+R['goomba_stomp_holdA'] = drop_on(hold_a=True)
+arena(0); spawn('goomba', 6)
+d.js("(()=>{const g=SMB.game,p=g.player,e=g.enemies[0]; p.x=e.x+1; p.y=e.y-46; p.vy=1; p.vx=0; p.onGround=false;})()")
+fr = []
+for i in range(60):
+    d.step(1); en = d.js("SMB.game.enemies.map(e=>({h:e.h,dying:e.dying,dead:e.dead,state:e.state,sq:e.squash||e.squashed||e.t}))")
+    fr.append((i, en[0]['h'] if en else None, en[0]['state'] if en else None))
+R['goomba_squash_visible_frames'] = [fr[i] for i in range(0, 60, 6)]
+
+fresh()
+# ---- 2. Goomba touch: small -> death ; big -> shrink + invuln ; fire -> small
+def touch_test(power, name):
+    arena(power); spawn('goomba', 5); f0 = S()['frame']; d.set('right', True); n = 0
+    while n < 150 and not (S()['invuln'] or S()['dead'] or S()['state'] != 'play'): d.step(1); n += 1
+    d.set('right', False); st = S()
+    shot('e2_hit_' + name + '_0')
+    d.step(30)
+    st2 = S(); shot('e2_hit_' + name + '_30')
+    R['hit_by_goomba_' + name] = {'frames_to_contact': n, 'state_at_contact': st['state'], 'power_at_contact': st['power'], 'invuln_at_contact': st['invuln'], 'state_+30': st2['state'], 'power_+30': st2['power'], 'invuln_+30': st2['invuln'], 'player': player()}
+    return n
+touch_test(1, 'big')
+# measure invulnerability duration + walk through goomba during it
+f = S()['frame']; inv = []
+for i in range(130):
+    d.step(1); inv.append(S()['invuln'])
+R['hit_by_goomba_big']['invuln_trace_tail'] = [x for x in inv if x][:3] + ['...'] + [x for x in inv if x][-3:]
+fresh(); touch_test(2, 'fire')
+R['hit_by_goomba_fire']['note'] = 'fire Mario shrinks straight to small (power %s)' % R['hit_by_goomba_fire']['power_+30']
+# small -> die
+fresh(); arena(0); spawn('goomba', 5); f0 = S()['frame']; d.set('right', True); n = 0
+while n < 150 and S()['state'] == 'play': d.step(1); n += 1
+d.set('right', False)
+shot('e2_hit_small_0')
+traj = []
+for i in range(120):
+    d.step(1); p = player(); traj.append((S()['state'], round(p['y'], 1)))
+R['hit_by_goomba_small'] = {'frames_to_contact': n, 'state': S()['state'], 'death_anim_y_trace_every_10': [traj[i] for i in range(0, 120, 10)]}
+shot('e2_death_anim')
+# wait for the death flow: intro or title
+m = 0; seq = []
+while m < 600:
+    d.step(10); m += 10; st = S()['state']
+    if not seq or seq[-1] != st: seq.append(st); 
+    if st == 'play': break
+shot('e2_after_death'); R['death_flow'] = {'state_sequence': seq, 'frames_to_play_again': m, 'lives': S()['lives'], 'x': S()['x'], 'camX': S()['camX']}
+
+fresh()
+# ---- 3. Koopa: stomp -> shell; kick; shell kills goombas in a chain; shell returns
+arena(0); spawn('koopa', 6); s0 = S()
+d.js("(()=>{const g=SMB.game,p=g.player,e=g.enemies[0]; p.x=e.x+1; p.y=e.y-50; p.vy=1; p.vx=0; p.onGround=false;})()")
+d.step(12); shot('e3_koopa_stomped')
+k = d.js("SMB.game.enemies.map(e=>({t:e.type,state:e.state,w:e.w,h:e.h,vx:e.vx}))")
+R['koopa_stomp'] = {'score_gain': S()['score'] - s0['score'], 'enemies': k}
+d.step(40); R['koopa_stomp']['after_40f'] = d.js("SMB.game.enemies.map(e=>({t:e.type,state:e.state,x:e.x,vx:e.vx}))")
+# shell chain: put 6 goombas ahead and kick
+arena(0); spawn('koopa', 3)
+for i in range(6): spawn('goomba', 10 + i * 1.6)
+# stomp koopa by teleporting Mario above it
+d.js("(()=>{const g=SMB.game,p=g.player,k=g.enemies[0]; p.x=k.x-1; p.y=k.y-30; p.vy=1; p.vx=0; p.onGround=false;})()")
+d.step(8); sc0 = S()['score']
+# kick shell right: walk into it from the left
+d.js("(()=>{const g=SMB.game,p=g.player,k=g.enemies[0]; p.x=k.x-14; p.y=208-p.h; p.vx=0; p.vy=0; p.onGround=true;})()")
+d.set('right', True); d.step(10); d.set('right', False)
+sh = d.js("SMB.game.enemies.filter(e=>e.type==='koopa').map(e=>({state:e.state,vx:e.vx,x:e.x}))")
+f0 = S()['frame']; d.step(1); gains = []; last = S()['score']; sc_trace = []
+for i in range(220):
+    d.step(1); sc = S()['score']
+    if sc != last: gains.append(sc - last); last = sc
+    if i == 40: shot('e3_shell_chain')
+R['shell_chain'] = {'shell_after_kick': sh, 'score_gains_in_order': gains, 'goombas_left': len([e for e in S()['enemies'] if e['t'] == 'goomba' and not e['dying']])}
+# shell speed
+arena(0); spawn('koopa', 3)
+d.js("(()=>{const g=SMB.game,p=g.player,k=g.enemies[0]; p.x=k.x-1; p.y=k.y-30; p.vy=1;p.vx=0;p.onGround=false;})()"); d.step(10)
+d.js("(()=>{const g=SMB.game,p=g.player,k=g.enemies[0]; p.x=k.x-14; p.y=208-p.h; p.vx=0; p.vy=0; p.onGround=true;})()")
+d.set('right', True); d.step(8); d.set('right', False)
+x0 = d.js("SMB.game.enemies[0].x"); d.step(10); x1 = d.js("SMB.game.enemies[0].x")
+R['shell_speed_px_per_frame'] = (x1 - x0) / 10
+# shell hits Mario when rebounding off wall: skip. Shell emerges after idle:
+arena(0); spawn('koopa', 12)
+d.js("(()=>{const g=SMB.game,p=g.player,k=g.enemies[0]; p.x=k.x-1; p.y=k.y-30; p.vy=1;p.vx=0;p.onGround=false;})()"); d.step(10)
+d.js("(()=>{const p=SMB.game.player; p.x=SMB.game.camX+10; p.vx=0;})()")
+t = 0; st_hist = []
+while t < 900:
+    d.step(10); t += 10; k = d.js("SMB.game.enemies.map(e=>e.state)"); st_hist.append((t, k[0] if k else None))
+R['shell_state_history'] = [st_hist[0], *[h for i, h in enumerate(st_hist[1:], 1) if h[1] != st_hist[i - 1][1]]]
+
+fresh()
+# ---- 4. Star kills
+arena(0)
+for i in range(4): spawn('goomba', 7 + i * 2.5)
+d.js("SMB.game.player.star=690; SMB.game.player.starChain=0"); sc0 = S()['score']; d.set('right', True); d.set('B', True)
+last = sc0; gains = []
+for i in range(160):
+    d.step(1); sc = S()['score']
+    if sc != last: gains.append(sc - last); last = sc
+d.set('right', False); d.set('B', False); shot('e4_star_run')
+R['star_kills'] = {'gains': gains, 'player_alive': not player()['dead']}
+release()
+
+fresh()
+# ---- 5. Pit death
+d.js("(()=>{const g=SMB.game,p=g.player; g.camX=0;})()")
+pit = d.js("""(()=>{const a=SMB.game.area; for(let c=10;c<200;c++){ if(!a.solid(c,13)&&!a.solid(c,14)&&!a.solid(c+1,13)) return c; } return -1})()""")
+R['first_pit_col'] = pit
+d.js("(()=>{const g=SMB.game,p=g.player; p.power=0;p.setSize(); p.x=(%d-3)*16; p.y=208-p.h; p.vx=0;p.vy=0;p.onGround=true; g.camX=Math.max(0,p.x-80); g.enemies=[]; g.area.enemyDefs.forEach((e,i)=>g.area.spawned[i]=true);})()" % pit)
+d.step(3); lv0 = S()['lives']; d.set('right', True); n = 0
+while S()['state'] == 'play' and n < 300: d.step(1); n += 1
+d.set('right', False); st = S(); shot('e5_pit_fall')
+d.step(30); shot('e5_pit_30')
+seq = []; m = 0
+while m < 600:
+    d.step(10); m += 10; s = S()['state']
+    if not seq or seq[-1] != s: seq.append(s)
+    if s == 'play': break
+R['pit_death'] = {'frames_until_not_play': n, 'state': st['state'], 'dead': st['dead'], 'lives': (lv0, S()['lives']), 'seq': seq, 'respawn_x': S()['x'], 'respawn_camX': S()['camX']}
+shot('e5_after_pit')
+
+fresh()
+# ---- 6. Time up (fresh game)
+d.js("(()=>{const g=SMB.game; g.time=102; g.timeT=0;})()")
+msgs = []
+for i in range(60):
+    d.step(5)
+    if d.js("SMB.game.hurried") : msgs.append(('hurried', S()['frame'])); break
+shot('e6_hurry')
+R['hurry'] = {'hurried_flag': bool(d.js("SMB.game.hurried")), 'time': S()['time'], 'events': [e for e in d.events() if 'hurry' in e['type']][:2]}
+d.js("(()=>{const g=SMB.game; g.time=3; g.timeT=0;})()"); d.step(20); shot('e6_time_low')
+n = 0
+while S()['state'] == 'play' and n < 5000: d.step(1); n += 1
+st = S(); shot('e6_timeup')
+R['time_up'] = {'state': st['state'], 'time': st['time'], 'frames': n, 'player_dead': st['dead']}
+seq = [st['state']]; m = 0; lv = S()['lives']
+while m < 900:
+    d.step(10); m += 10; s = S()['state']
+    if s != seq[-1]: seq.append(s)
+    if s == 'play': break
+R['time_up']['seq'] = seq; R['time_up']['lives'] = (lv, S()['lives'])
+
+fresh()
+# ---- 7. Game over
+d.js("(()=>{const g=SMB.game; g.lives=1; g.time=400;})()")
+arena(0); spawn('goomba', 4); d.set('right', True); n = 0
+while S()['state'] == 'play' and n < 300: d.step(1); n += 1
+d.set('right', False); seq = [S()['state']]; m = 0
+while m < 1500:
+    d.step(5); m += 5; s = S()['state']
+    if s != seq[-1]:
+        seq.append(s); shot('e7_%02d_%s' % (len(seq), s))
+    if s in ('title',) : break
+R['game_over'] = {'seq': seq, 'frames': m, 'lives': S()['lives'], 'score': S()['score'], 'coins': S()['coins']}
+shot('e7_final')
+d.step(10); d.tap('start', 1); n = d.step(1)
+k = 0
+while S()['state'] != 'play' and k < 800: d.step(5); k += 5
+R['game_over']['restart_to_play_frames'] = k; R['game_over']['after_restart'] = {kk: S()[kk] for kk in ('score', 'coins', 'lives', 'time', 'x', 'camX', 'level')}
+_acc(); R['sound_calls'] = SND
+R['console_errors'] = d.errors
+R['failed_requests'] = sorted(set(d.failed))[:5] + ['count=%d' % len(d.failed)]
+json.dump(R, open(os.path.join(OUT, 'probes_enemies.json'), 'w'), indent=1, default=str)
+print(json.dumps(R, indent=1, default=str))
+d.close()

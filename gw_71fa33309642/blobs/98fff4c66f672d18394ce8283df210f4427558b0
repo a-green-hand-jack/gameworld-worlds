@@ -1,0 +1,32 @@
+"""Load the build in real time (rAF running, not ?manual) at several viewport sizes / device pixel ratios; report canvas size, integer scale, centering, pixelation; save screenshots."""
+import sys, os, json
+from playwright.sync_api import sync_playwright
+build, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
+SIZES = [(256, 240, 1), (512, 480, 1), (800, 600, 1), (1280, 720, 1), (1920, 1080, 1), (1366, 768, 1), (3840, 2160, 1), (1280, 720, 2), (390, 844, 3), (844, 390, 3), (320, 200, 1)]
+R = []
+with sync_playwright() as p:
+    BR = os.environ.get("SMB_BROWSER", "chromium")  # "firefox" needs LD_LIBRARY_PATH=/hutian/.mamba/ffdeps/lib
+    b = p.firefox.launch() if BR == "firefox" else p.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
+    for w, h, dpr in SIZES:
+        ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr)
+        pg = ctx.new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto("file://" + os.path.abspath(build) + "/index.html")
+        pg.wait_for_function("window.SMB && SMB.loaded", timeout=30000)
+        pg.wait_for_timeout(600)
+        info = pg.evaluate("""() => { const c = document.querySelector('#screen'); const r = c.getBoundingClientRect(); const cs = getComputedStyle(c);
+          return {canvas_attr: [c.width, c.height], css: [r.width, r.height], left: r.left, top: r.top, right: innerWidth - r.right, bottom: innerHeight - r.bottom,
+                  imageRendering: cs.imageRendering, bodyBg: getComputedStyle(document.body).backgroundColor, scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight,
+                  inner: [innerWidth, innerHeight], dpr: devicePixelRatio, state: SMB.game.state}; }""")
+        info['scale_x'] = info['css'][0] / 256; info['scale_y'] = info['css'][1] / 240
+        info['device_px_scale'] = info['scale_x'] * dpr
+        info['integer_css_scale'] = float(info['scale_x']).is_integer()
+        info['integer_device_scale'] = float(info['device_px_scale']).is_integer()
+        info['aspect_ok'] = abs(info['css'][0] / info['css'][1] - 256 / 240) < 0.01
+        info['centered'] = abs(info['left'] - info['right']) <= 1 and abs(info['top'] - info['bottom']) <= 1
+        info['page_errors'] = errs
+        pg.screenshot(path=os.path.join(out, "vp_%dx%d_dpr%d.png" % (w, h, dpr)))
+        R.append({'viewport': [w, h], 'dpr': dpr, **info}); ctx.close()
+    b.close()
+json.dump(R, open(os.path.join(out, "viewport_check.json"), "w"), indent=1)
+for r in R: print(r['viewport'], 'dpr', r['dpr'], 'css', [round(x, 1) for x in r['css']], 'scale', round(r['scale_x'], 3), 'int_css', r['integer_css_scale'], 'int_dev', r['integer_device_scale'], 'aspect', r['aspect_ok'], 'centered', r['centered'], 'ir', r['imageRendering'], 'scroll', r['scrollW'], r['scrollH'], 'err', r['page_errors'])

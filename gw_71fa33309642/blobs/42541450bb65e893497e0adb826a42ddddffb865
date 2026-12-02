@@ -1,0 +1,29 @@
+"""Compare same-named JSON result files of two evidence trees leaf by leaf. usage: compare_evidence.py DIR_A DIR_B [subdir-or-file ...]
+Prints, per file, the number of differing leaves and the first few (path, a, b). Floats within 1e-6 count as equal."""
+import sys, os, json
+A, B = sys.argv[1:3]; subs = sys.argv[3:] or ['']
+def leaves(x, p=''):
+    if isinstance(x, dict):
+        for k in sorted(x): yield from leaves(x[k], p + '/' + str(k))
+    elif isinstance(x, list):
+        for i, v in enumerate(x): yield from leaves(v, p + '[%d]' % i)
+    else: yield p, x
+def same(a, b):
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool): return abs(a - b) < 1e-6
+    return a == b
+files = []
+for s in subs:
+    root = os.path.join(A, s)
+    if os.path.isfile(root): files.append(s); continue
+    for d, _, fs in os.walk(root):
+        for f in sorted(fs):
+            if f.endswith('.json'): files.append(os.path.relpath(os.path.join(d, f), A))
+for f in sorted(files):
+    pa, pb = os.path.join(A, f), os.path.join(B, f)
+    if not os.path.exists(pb): print('ONLY-IN-A', f); continue
+    try: ja, jb = json.load(open(pa)), json.load(open(pb))
+    except Exception as e: print('UNREADABLE', f, e); continue
+    da, db = dict(leaves(ja)), dict(leaves(jb))
+    diffs = [(k, da.get(k, '<absent>'), db.get(k, '<absent>')) for k in sorted(set(da) | set(db)) if not same(da.get(k, '<absent>'), db.get(k, '<absent>'))]
+    print('%-60s %s' % (f, 'IDENTICAL (%d leaves)' % len(da) if not diffs else '%d of %d leaves differ' % (len(diffs), len(set(da) | set(db)))))
+    for k, a, b in diffs[:6]: print('    ', k, '|', str(a)[:70], '->', str(b)[:70])

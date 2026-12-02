@@ -1,0 +1,19 @@
+"""Make an instrumented copy of a build for the beam search (tools/smb_search.js): exposes the hidden RNG seeds of src/world1.js (and src/world2.js when the build has it) as SMB.__rng (get() -> [seed1, seed2], set([...])).
+The copy is only used to FIND input logs; every log is then replayed on the unmodified build (tools/replay_log.py) and only that replay counts.
+usage: instrument_build.py BUILD_DIR OUT_DIR"""
+import sys, shutil, re, os
+src, out = sys.argv[1:3]
+if os.path.exists(out): shutil.rmtree(out)
+shutil.copytree(src, out)
+p = os.path.join(out, 'src', 'world1.js'); t = open(p).read()
+m = re.search(r'^(\s*)let seed\b[^\n]*\n', t, re.M)
+assert m, 'no "let seed" line found in world1.js'
+t = t[:m.end()] + m.group(1) + 'SMB.__rng1 = { get: () => seed, set: (v) => { seed = v; } }; SMB.__rng = { get: () => [SMB.__rng1.get(), 0], set: (v) => { SMB.__rng1.set(v[0]); } };\n' + t[m.end():]
+open(p, 'w').write(t); print('instrumented', p)
+p = os.path.join(out, 'src', 'world2.js')
+if os.path.exists(p):
+    t = open(p).read()
+    m = re.search(r'^(\s*)let seed\b[^\n]*\n', t, re.M)
+    assert m, 'no "let seed" line found in world2.js'
+    t = t[:m.end()] + m.group(1) + 'SMB.__rng = { get: () => [SMB.__rng1.get(), seed], set: (v) => { SMB.__rng1.set(v[0]); seed = v[1]; } };\n' + t[m.end():]
+    open(p, 'w').write(t); print('instrumented', p)

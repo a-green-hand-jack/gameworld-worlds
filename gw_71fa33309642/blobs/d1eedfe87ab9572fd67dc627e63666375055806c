@@ -1,0 +1,14 @@
+FAILED start can't start new thread
+FAILED ground_enemies It looks like you are using Playwright Sync API inside the asyncio loop.
+Please use the Async API instead.
+FAILED frenzy It looks like you are using Playwright Sync API inside the asyncio loop.
+Please use the Async API instead.
+FAILED flying_cheep_stomp It looks like you are using Playwright Sync API inside the asyncio loop.
+Please use the Async API instead.
+FAILED gaps It looks like you are using Playwright Sync API inside the asyncio loop.
+Please use the Async API instead.
+FAILED checkpoint It looks like you are using Playwright Sync API inside the asyncio loop.
+Please use the Async API instead.
+FAILED flag It looks like you are using Playwright Sync API inside the asyncio loop.
+Please use the Async API instead.
+done ['start', 'ground_enemies', 'frenzy', 'flying_cheep_stomp', 'gaps', 'checkpoint', 'flag']

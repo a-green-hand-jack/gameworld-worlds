@@ -1,0 +1,39 @@
+"""Do Goombas turn at pipes and fall into pits? (Goomba spawned by SMB.makeEnemy in the real level; Mario held invulnerable out of the way = instrumentation.)
+usage: probe_wallpit.py BUILD_DIR OUT_DIR"""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+BUILD, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+d = Drive(BUILD, scale=2); d.start_game(); R = {}
+def place(col, camcol, vx_sign):
+    d.js("""(()=>{const g=SMB.game,p=g.player; p.invuln=99999; g.time=400; g.camX=%d; p.x=%d; p.y=194; p.vy=0;
+      g.area.enemyDefs.forEach((e,i)=>g.area.spawned[i]=true); g.enemies=[];
+      const e=SMB.makeEnemy(g,{type:'goomba',x:%d,y:12}); g.enemies.push(e);})()""" % (camcol * 16, camcol * 16 + 8, col))
+    d.step(2)
+# wall: pipe 1 sits at cols 28-29; Goomba starts at col 33 and walks left
+place(33, 26, -1)
+tr = []
+for i in range(0, 300):
+    d.step(1)
+    e = d.js("(()=>{const e=SMB.game.enemies[0]; return e? {x:+e.x.toFixed(1), y:+e.y.toFixed(1), vx:e.vx}: null})()")
+    if i % 10 == 0: tr.append((i, e))
+    if i == 60: d.shot(os.path.join(OUT, 'wall_before.png'))
+R['wall_pipe_trace_every10'] = tr
+sx = [t[1]['vx'] for t in tr if t[1]]; R['wall_vx_signs'] = sorted(set(1 if v > 0 else -1 for v in sx if v))
+d.shot(os.path.join(OUT, 'wall_after.png'))
+# pit: find first pit column
+pit = d.js("""(()=>{const a=SMB.game.area; for(let c=10;c<200;c++){ if(!a.solid(c,13)&&!a.solid(c,14)&&!a.solid(c+1,13)) return c; } return -1})()""")
+R['first_pit_col'] = pit
+place(pit - 3, pit - 10, 1)
+d.js("(()=>{const e=SMB.game.enemies[0]; e.vx=Math.abs(e.vx||1);})()")
+tr = []
+for i in range(0, 200):
+    d.step(1)
+    e = d.js("(()=>{const e=SMB.game.enemies[0]; return e? {x:+e.x.toFixed(1), y:+e.y.toFixed(1), vx:e.vx}: null})()")
+    if i % 10 == 0: tr.append((i, e))
+    if i == 40: d.shot(os.path.join(OUT, 'pit_walking.png'))
+    if i == 90: d.shot(os.path.join(OUT, 'pit_falling.png'))
+R['pit_trace_every10'] = tr
+R['page_errors'] = d.errors
+json.dump(R, open(os.path.join(OUT, 'probe_wallpit.json'), 'w'), indent=1)
+d.close()

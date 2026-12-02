@@ -1,0 +1,48 @@
+"""Replay a recorded input log (RLE of button masks per logic frame, from BOT.search) from the title screen.
+Saves a GIF, per-state screenshots, events and a trace. Works against any build folder exposing SMB.step/SMB.Input."""
+import sys, os, json, io, argparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+from PIL import Image
+
+NAMES = ['left', 'right', 'down', 'B', 'A', 'start']
+
+def rle(log):
+    out = []
+    for m in log:
+        if out and out[-1][0] == m: out[-1][1] += 1
+        else: out.append([m, 1])
+    return out
+
+def unrle(r): return [m for m, n in r for _ in range(n)]
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--build", required=True); ap.add_argument("--log", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--tail", type=int, default=2400); ap.add_argument("--gif-every", type=int, default=6)
+    ap.add_argument("--tag", default="replay"); ap.add_argument("--hash", default="")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    log = unrle(json.load(open(a.log))["rle"])
+    d = Drive(a.build, hash_=a.hash, scale=2)
+    d.start_game()
+    frames, last, trace, f = [], None, [], 0
+    def apply(m):
+        for i, n in enumerate(NAMES):
+            if n != 'start': d.set(n, bool(m >> i & 1))
+    seq = log + [0] * a.tail
+    for m in seq:
+        apply(m); d.step(1); f += 1
+        st = d.js("SMB.game.state + '|' + (SMB.game.flagState ? SMB.game.flagState.phase : '')")
+        if f % a.gif_every == 0: frames.append(Image.open(io.BytesIO(d.frame_png())).convert("P", palette=Image.ADAPTIVE))
+        if st != last:
+            s = d.state(); trace.append({"f": f, "st": st, "score": s["score"], "time": s["time"], "x": s["x"], "y": s["y"], "coins": s["coins"], "lives": s["lives"]})
+            d.shot(os.path.join(a.out, f"{a.tag}_{f:05d}_{st.replace('|','_')}.png")); last = st
+        if st.startswith("clearscreen") and f > len(log) + 200: break
+        if st.startswith("gameover") and f > len(log): break
+    d.step(60)
+    json.dump({"frames": f, "trace": trace, "events": d.events(), "sound_calls": d.sounds(), "console": d.console, "errors": d.errors, "failed": d.failed}, open(os.path.join(a.out, a.tag + "_trace.json"), "w"), indent=1)
+    frames[0].save(os.path.join(a.out, a.tag + ".gif"), save_all=True, append_images=frames[1:], duration=int(1000 * a.gif_every / 60), loop=0, optimize=True)
+    print("frames", f, "events", [(e['type'], e['frame']) for e in d.events()])
+    print("errors", d.errors, "failed", len(d.failed))
+    d.close()

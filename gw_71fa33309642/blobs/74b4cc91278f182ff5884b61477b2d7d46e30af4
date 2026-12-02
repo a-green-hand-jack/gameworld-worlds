@@ -1,0 +1,71 @@
+"""Fireworks (time digit), camera no-scroll-back, mushroom path, TOP score persistence (deterministic stepping, replaying the recorded win log)."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+from replay import unrle
+BUILD, OUT, LOG = sys.argv[1], sys.argv[2], sys.argv[3]; os.makedirs(OUT, exist_ok=True)
+NAMES = ['left', 'right', 'down', 'B', 'A', 'start']
+log = unrle(json.load(open(LOG))['rle'])
+R = {}
+
+def run_to_flag(set_time=None):
+    d = Drive(BUILD, scale=2); d.start_game(); done = False
+    for m in log:
+        for i, n in enumerate(NAMES):
+            if n != 'start': d.set(n, bool(m >> i & 1))
+        d.step(1)
+        if set_time and not done and d.js("SMB.game.player.x") > 3080:
+            d.js("(()=>{SMB.game.time=%d; SMB.game.timeT=0;})()" % set_time); done = True
+        if d.js("SMB.game.state") == 'flag': break
+    for n in NAMES: d.set(n, False)
+    return d
+
+for T in (336, 333, 331, 337, 339, 326, 323, 321):
+    d = run_to_flag(T)
+    fl = d.js("({time: SMB.game.flagState && SMB.game.time, fw: SMB.game.flagState.fireworks, pts: SMB.game.flagState.pts})")
+    last = fl['time'] % 10
+    if fl['fw'] or T == 339:
+        R['fireworks_run'] = {'set_time': T, 'time_at_flag': fl['time'], 'flagState.fireworks': fl['fw'], 'flag_pts': fl['pts']}
+        sc0 = d.js("SMB.game.score"); seen = []; shots = 0; last_ph = None; sc_trace = []
+        for i in range(1500):
+            d.step(1)
+            ph = d.js("SMB.game.flagState ? SMB.game.flagState.phase : SMB.game.state")
+            if ph != last_ph: seen.append((i, ph)); last_ph = ph
+            if ph == 'fireworks' and i % 20 == 0 and shots < 6: d.shot(os.path.join(OUT, 'fw_%02d.png' % shots)); shots += 1
+            if d.js("SMB.game.state") != 'flag': break
+        R['fireworks_run'].update({'phases': seen, 'score_after': d.js("SMB.game.score"), 'score_before_tally': sc0, 'sound_calls': d.sound_summary(), 'state_after': d.js("SMB.game.state")})
+        d.close(); break
+    d.close()
+else:
+    R['fireworks_run'] = 'no candidate time produced fireworks'
+
+# camera does not scroll back; Mario blocked at screen's left edge
+d = Drive(BUILD, scale=2); d.start_game()
+d.js("(()=>{const g=SMB.game,p=g.player,a=g.area; p.x=600; p.y=208-p.h; p.vx=0; p.vy=0; p.onGround=true; g.camX=520; a.enemyDefs.forEach((e,i)=>a.spawned[i]=true); g.enemies=[];})()"); d.step(3)
+d.set('left', True); d.set('B', True); d.step(160); d.set('left', False); d.set('B', False)
+R['no_scroll_back'] = {'x': d.js("SMB.game.player.x"), 'camX': d.js("SMB.game.camX"), 'camX_start': 520}
+d.shot(os.path.join(OUT, 'left_edge.png')); d.close()
+
+# mushroom path from (21,9) with small Mario
+d = Drive(BUILD, scale=2); d.start_game()
+d.js("(()=>{const g=SMB.game,p=g.player,a=g.area; p.x=21*16+2; p.y=208-p.h; p.vx=0; p.vy=0; p.onGround=true; g.camX=0; a.enemyDefs.forEach((e,i)=>a.spawned[i]=true); g.enemies=[];})()"); d.step(3)
+f0 = d.js("SMB.game.frame"); d.set('A', True); n = 0
+while n < 40 and not [e for e in d.events() if e['type'] == 'bump' and e['frame'] >= f0]: d.step(1); n += 1
+d.set('A', False); d.js("(()=>{const p=SMB.game.player; p.x=60; p.vx=0;})()"); path = []
+for i in range(420):
+    d.step(1)
+    it = d.js("SMB.game.items.filter(i=>!i.dead).map(i=>[i.kind,+i.x.toFixed(1),+i.y.toFixed(1),+(i.vx||0).toFixed(2)])")
+    if i % 20 == 0: path.append((i, it[0] if it else None))
+R['mushroom_path_every_20f'] = path; d.shot(os.path.join(OUT, 'mushroom_path_end.png')); d.close()
+
+# TOP score persistence: score 5000, lose all lives, title shows TOP; reload keeps it
+d = Drive(BUILD, scale=2); d.start_game()
+d.js("(()=>{const g=SMB.game; g.score=5000; g.lives=1;})()"); d.js("SMB.game.killPlayer(false)")
+k = 0
+while d.js("SMB.game.state") != 'title' and k < 1200: d.step(5); k += 5
+d.step(5); d.shot(os.path.join(OUT, 'top_score_title.png'))
+R['top_score'] = {'top_in_game': d.js("SMB.game.top"), 'localStorage': d.js("localStorage.getItem('smb.top')"), 'frames_to_title': k}
+d.pg.reload(); d.pg.wait_for_function("window.SMB && SMB.loaded"); R['top_score']['after_reload_top'] = d.js("SMB.game.top")
+d.close()
+json.dump(R, open(os.path.join(OUT, 'probes_extra.json'), 'w'), indent=1, default=str)
+print(json.dumps(R, default=str))

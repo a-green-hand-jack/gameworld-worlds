@@ -1,0 +1,175 @@
+{
+ "cloud_lift_long": {
+  "instrumented": "as cloud_lift (arrival = vine_small script, then a put() onto the lift) but the ride goes on for up to 3600 frames with no input at all",
+  "ride": {
+   "frames": 1302,
+   "track(n,x,y,riding,lift,cam)": [
+    [
+     120,
+     392,
+     146,
+     true,
+     [
+      380,
+      160
+     ],
+     277
+    ],
+    [
+     240,
+     512,
+     146,
+     true,
+     [
+      500,
+      160
+     ],
+     397
+    ],
+    [
+     360,
+     632,
+     146,
+     true,
+     [
+      620,
+      160
+     ],
+     517
+    ],
+    [
+     480,
+     752,
+     146,
+     true,
+     [
+      740,
+      160
+     ],
+     637
+    ],
+    [
+     600,
+     872,
+     146,
+     true,
+     [
+      860,
+      160
+     ],
+     757
+    ],
+    [
+     720,
+     992,
+     146,
+     true,
+     [
+      980,
+      160
+     ],
+     877
+    ],
+    [
+     840,
+     1112,
+     146,
+     true,
+     [
+      1100,
+      160
+     ],
+     997
+    ],
+    [
+     960,
+     1232,
+     146,
+     true,
+     [
+      1220,
+      160
+     ],
+     1117
+    ],
+    [
+     1080,
+     1352,
+     146,
+     true,
+     [
+      1340,
+      160
+     ],
+     1237
+    ],
+    [
+     1200,
+     1472,
+     146,
+     true,
+     [
+      1460,
+      160
+     ],
+     1280
+    ]
+   ],
+   "final": {
+    "x": 2562,
+    "y": -14,
+    "vx": 0,
+    "vy": 0,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 329,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 2482
+   },
+   "lift_final": {
+    "x": 3008,
+    "y": 176
+   },
+   "area_px_width": 3584
+  },
+  "events": [
+   {
+    "type": "fallto",
+    "frame": 1938,
+    "to": "main",
+    "x": 160
+   }
+  ],
+  "end": {
+   "pl": {
+    "x": 2562,
+    "y": 100.06,
+    "vx": 0,
+    "vy": 4.5,
+    "g": false,
+    "pw": 0,
+    "vine": false,
+    "st": "play",
+    "ar": "main",
+    "t": 328,
+    "co": 0,
+    "sc": 0,
+    "li": 3,
+    "dead": false,
+    "cam": 2482
+   },
+   "area": "main"
+  },
+  "errors": {
+   "page_errors": [],
+   "failed_requests": [],
+   "console_errors": []
+  }
+ }
+}

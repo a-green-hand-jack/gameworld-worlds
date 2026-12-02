@@ -1,0 +1,67 @@
+"""Find one continuous keyboard-input log that plays levels in a row from the title (beam search per level on the instrumented copy).
+usage: campaign.py INSTR_BUILD OUT.json --levels 1-1,1-2,1-3,1-4 [--width W] [--len L] [--power P]
+The log is later re-played from a fresh page on the unmodified build by tools/replay_log.py; only that replay is evidence."""
+import sys, os, json, time, argparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+def rle(log):
+    out = []
+    for m in log:
+        if out and out[-1][0] == m: out[-1][1] += 1
+        else: out.append([m, 1])
+    return out
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("build"); ap.add_argument("out")
+    ap.add_argument("--levels", default="1-1,1-2,1-3,1-4"); ap.add_argument("--width", type=int, default=60); ap.add_argument("--len", type=int, default=8)
+    ap.add_argument("--power", type=float, default=4); ap.add_argument("--coin", type=float, default=0)
+    ap.add_argument("--cfg", default="{}", help='JSON {"1-2": {"goal": {"area": "main", "x": 2644, "feet": 160}}} per-level SRCH.CFG overrides'); ap.add_argument("--depth", type=int, default=700); ap.add_argument("--retry", type=int, default=3)
+    ap.add_argument("--prefix-log", default="", help="earlier campaign log whose first --prefix-len frames are played from the title before the search starts (the levels then start where the prefix leaves off)"); ap.add_argument("--prefix-len", type=int, default=0); ap.add_argument("--to-title", action="store_true", help="after the last level keep idling until the title screen")
+    a = ap.parse_args()
+    levels = a.levels.split(",")
+    cfgs = json.loads(a.cfg)
+    prefix = []
+    if a.prefix_log:
+        prefix = [m for m, n in json.load(open(a.prefix_log))["log_rle"] for _ in range(n)]
+        if a.prefix_len: prefix = prefix[:a.prefix_len]
+    d = Drive(a.build, hash_=("" if (levels[0] == "1-1" or prefix) else "#level=" + levels[0]), scale=1)
+    d.pg.add_script_tag(path=os.path.join(HERE, "smb_search.js"))
+    d.js("SRCH.muteAll(); SRCH.CFG.power=%s; SRCH.CFG.coin=%s; SRCH.startGame()" % (a.power, a.coin))
+    full, segs = list(prefix), []
+    if prefix:
+        d.js("SRCH.applyLog(%s)" % json.dumps(prefix))
+        full += [0] * d.js("(()=>{const g=SMB.game; SRCH.setMask(0); let n=0; while(g.state!=='play' && n<3000){ g.update(); n++; } return n;})()")
+        print("after prefix", d.js("SRCH.trace()"), flush=True)
+    t0 = time.time()
+    for lv in levels:
+        st = d.js("SRCH.trace()")
+        if st[2] != lv: print("expected level", lv, "but at", st); break
+        start_idx = len(full)
+        print("level", lv, "start", st, flush=True)
+        # snapshot of the level start so a failed width can be retried wider
+        d.js("window.__s0 = SRCH.snapshot(); Object.assign(SRCH.CFG, {goal: null, areaBase: null, avoidArea: null, warp: false, roof: null}, %s)" % json.dumps(cfgs.get(lv, {})))
+        res = None; w = a.width
+        for attempt in range(a.retry):
+            d.js("SRCH.restore(window.__s0)")
+            res = d.js("(() => { const r = SRCH.beam({width:%d, L:%d, maxDepth:%d}); return r; })()" % (w, a.len, a.depth))
+            print("  width", w, {k: v for k, v in res.items() if k != 'log'}, flush=True)
+            if res.get("ok"): break
+            w *= 2
+        if not res.get("ok"): print("FAILED at", lv); break
+        full += res["log"]
+        # the beam returned inside the winning frame; let the level end play out with no input
+        idle = d.js("SRCH.idleUntilPlay(5000)")
+        full += [0] * idle
+        end = d.js("SRCH.trace()")
+        segs.append({"level": lv, "start_idx": start_idx, "beam_frames": len(res["log"]), "idle_frames": idle, "width": w, "search_ms": res["ms"], "state_after": end})
+        print("  done", segs[-1], flush=True)
+        json.dump({"levels": levels, "segments": segs, "log_rle": rle(full), "frames": len(full), "wall_s": round(time.time() - t0, 1)}, open(a.out, "w"))
+    if a.to_title:
+        n = d.js("(()=>{const g=SMB.game; SRCH.setMask(0); let n=0; while(g.state!=='title' && n<6000){ g.update(); n++; } return n;})()")
+        full += [0] * n; print("idle to title", n, d.js("SRCH.trace()"), flush=True)
+        json.dump({"levels": levels, "segments": segs, "log_rle": rle(full), "frames": len(full), "wall_s": round(time.time() - t0, 1), "to_title": n}, open(a.out, "w"))
+    print("total frames", len(full), "wall", round(time.time() - t0, 1))
+    d.close()

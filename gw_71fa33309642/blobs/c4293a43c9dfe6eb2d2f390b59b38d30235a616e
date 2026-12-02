@@ -1,0 +1,44 @@
+"""Mute (M) edge cases, real time, real keys (extends probe_mute_music.py): die while muted, pause while muted, mute across a level change (flagpole 1-1 -> 1-2), mute on the title screen.
+usage: probe_mute2.py BUILD_DIR OUT_JSON"""
+import sys, os, json
+from playwright.sync_api import sync_playwright
+build, out = sys.argv[1], sys.argv[2]
+def mus(pg): return pg.evaluate("(()=>{const S=SMB.Sound,m=S.music;return {name:S.musicName, has_element:!!m, paused:m?m.paused:null, el_muted:m?m.muted:null, t:m?+m.currentTime.toFixed(2):null, muted:S.muted, state:SMB.game.state, level:SMB.game.levelId, area:SMB.game.area.name}})()")
+def page(b, start=True):
+    pg = b.new_page(viewport={'width': 512, 'height': 480}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('file://' + os.path.abspath(build) + '/index.html'); pg.wait_for_function('window.SMB && SMB.loaded', timeout=30000)
+    if start:
+        pg.keyboard.press('Enter', delay=80); pg.wait_for_function("SMB.game.state==='play'", timeout=10000); pg.wait_for_timeout(1200)
+    return pg, errs
+R = {}
+with sync_playwright() as p:
+    b = p.chromium.launch(args=['--no-sandbox'])
+    # D die while muted, respawn, unmute
+    pg, e = page(b); a = {'before': mus(pg)}
+    pg.keyboard.press('KeyM', delay=80)
+    pg.evaluate("SMB.game.killPlayer(false)")
+    pg.wait_for_function("SMB.game.state==='play' && SMB.game.lives<3", timeout=20000); pg.wait_for_timeout(1500)
+    a['after_respawn_muted'] = mus(pg)
+    pg.keyboard.press('KeyM', delay=80); pg.wait_for_timeout(1200); a['unmuted_1.2s'] = mus(pg); R['D_die_while_muted'] = a; R['D_errors'] = e; pg.close()
+    # E pause while muted
+    pg, e = page(b); a = {}
+    pg.keyboard.press('KeyM', delay=80); pg.keyboard.press('Enter', delay=80); pg.wait_for_timeout(600); a['paused_muted'] = mus(pg)
+    pg.keyboard.press('Enter', delay=80); pg.wait_for_timeout(600); a['resumed_muted'] = mus(pg)
+    pg.keyboard.press('KeyM', delay=80); pg.wait_for_timeout(800); a['unmuted'] = mus(pg); R['E_pause_while_muted'] = a; R['E_errors'] = e; pg.close()
+    # F mute across 1-1 -> 1-2 (flagpole is reached with real Right key; the position is instrumentation)
+    pg, e = page(b); a = {}
+    pg.keyboard.press('KeyM', delay=80)
+    pg.evaluate("(()=>{const g=SMB.game,p=g.player,a=g.area; p.power=0;p.setSize();g.power=0; p.x=190*16; p.y=12*16-p.h; p.vx=0;p.vy=0;p.onGround=true; p.invuln=99999; g.camX=p.x-96; a.enemyDefs.forEach((e,i)=>{a.spawned[i]=true;}); g.enemies=[];})()")
+    pg.keyboard.down('ArrowRight'); pg.keyboard.down('KeyZ')
+    pg.wait_for_function("SMB.game.state==='flag'", timeout=15000); pg.keyboard.up('ArrowRight'); pg.keyboard.up('KeyZ')
+    a['flag_muted'] = mus(pg)
+    pg.wait_for_function("SMB.game.levelId==='1-2' && SMB.game.state==='play'", timeout=60000); pg.wait_for_timeout(1500)
+    a['in_1-2_muted'] = mus(pg)
+    pg.keyboard.press('KeyM', delay=80); pg.wait_for_timeout(1500); a['in_1-2_unmuted'] = mus(pg); R['F_muted_across_level_change'] = a; R['F_errors'] = e; pg.close()
+    # G mute on the title screen, then start
+    pg, e = page(b, start=False); a = {'title': mus(pg)}
+    pg.keyboard.press('KeyM', delay=80); a['title_muted'] = mus(pg)
+    pg.keyboard.press('Enter', delay=80); pg.wait_for_function("SMB.game.state==='play'", timeout=10000); pg.wait_for_timeout(1500); a['playing_muted'] = mus(pg)
+    pg.keyboard.press('KeyM', delay=80); pg.wait_for_timeout(1000); a['unmuted'] = mus(pg); R['G_mute_on_title'] = a; R['G_errors'] = e; pg.close()
+    b.close()
+json.dump(R, open(out, 'w'), indent=1); print(json.dumps(R, indent=1))

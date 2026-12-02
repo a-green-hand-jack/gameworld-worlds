@@ -1,0 +1,40 @@
+"""1-2 lifts: why do some landings lose the lift? (a) a 'down' lift wraps at the bottom edge while Mario rides it, (b) an 'up' lift wraps at the top edge while Mario rides it (24 rides x 40 frames; the losses all happen at the wrap).
+Instrumented: Mario is placed on the lift; no keys. usage: probe_lift_wrap.py BUILD OUT_JSON"""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from w1common import Probe
+build, out = sys.argv[1:3]
+P = Probe(build, '1-2', os.path.dirname(out) or '.')
+n = 0
+while P.S()['area'] != 'main' and n < 1200: P.step(1); n += 1
+P.step_until('play', 200)
+R = {}
+def place(i, lead):
+    P.js("""(()=>{const g=SMB.game,p=g.player,l=g.platforms[%d]; g.camX=Math.max(0,l.x-100); p.power=0; p.setSize(); p.x=l.x+l.w/2-p.w/2; p.y=l.y-p.h; p.vx=0; p.vy=0; p.onGround=true; p.riding=l; p.invuln=99999;})()""" % i)
+def snap():
+    return P.js("""(()=>{const g=SMB.game,p=g.player; return g.platforms.map(l=>({y:+l.y.toFixed(2),dy:+l.dy.toFixed(2)})).concat([{py:+(p.y+p.h).toFixed(2),riding:!!p.riding,onGround:p.onGround,vy:+p.vy.toFixed(3)}])})()""")
+# (a) ride the descending lift #1 (x 2236) down through the wrap at y>248
+tr = []
+place(1, 0); P.step(1)
+for f in range(120):
+    P.step(1)
+    s = snap()
+    tr.append({'f': f, 'lift_y': s[1]['y'], 'lift_dy': s[1]['dy'], 'mario_feet': s[-1]['py'], 'riding': s[-1]['riding']})
+lost = [t for t in tr if not t['riding']]
+R['down_lift_ride_120f'] = {'first_lost': lost[0] if lost else None, 'n_lost_frames': len(lost), 'around_wrap': [t for t in tr if t['lift_dy'] < -50 or (lost and abs(t['f'] - lost[0]['f']) <= 2)][:8]}
+# (b) ride a rising lift (#2, x 2476): count frames riding over 300 frames from many phases; look for a frame where riding is lost with dy == -1
+res = []
+for trial in range(24):
+    P.step(7)
+    place(2, 0)
+    lostf = None
+    for f in range(40):
+        P.step(1)
+        s = snap()
+        if not s[-1]['riding'] and lostf is None: lostf = {'f': f, 'lift_y': s[2]['y'], 'lift_dy': s[2]['dy'], 'feet': s[-1]['py'], 'vy': s[-1]['vy']}
+    res.append(lostf)
+R['up_lift_2_24x40f'] = {'lost': sum(1 for r in res if r), 'examples': [r for r in res if r][:4]}
+R['page_errors'] = P.d.errors
+json.dump(R, open(out, 'w'), indent=1)
+print(json.dumps(R, indent=1)[:3000])
+P.close()

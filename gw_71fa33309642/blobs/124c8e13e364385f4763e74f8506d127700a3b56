@@ -1,0 +1,38 @@
+"""Does the '?' block shimmer in the underground (1-2) like in the overworld (1-1)? Crop one '?' block for 64 consecutive frames in 1-1 and 1-2,
+report the mean colour per frame, the distinct frames, and save zoomed montages. usage: probe_qblocks.py BUILD OUT_DIR"""
+import sys, os, json, io
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+from PIL import Image
+build, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
+res = {}
+for lvl, area in [("1-1", "main"), ("1-2", "main"), ("1-3", "main")]:
+    d = Drive(build, hash_="#level=" + lvl, scale=1)
+    d.start_game(); d.step(200)
+    qs = d.js("""(() => { const a = SMB.game.area, out = []; for (let c = 0; c < a.w && out.length < 3; c++) for (let r = 0; r < 14; r++) if (a.get(c, r) === SMB.T.QUESTION) { out.push([c, r]); break; } return out; })()""")
+    c, r = qs[0]
+    d.js("(() => { const g = SMB.game; g.camX = Math.max(0, %d * 16 - 120); g.player.x = g.camX + 40; })()" % c)
+    d.js("SMB.game.time = 399")  # keep the clock out of the way
+    frames, means, uniq = [], [], []
+    for i in range(64):
+        d.step(1)
+        cx = d.js("SMB.game.camX")
+        png = d.frame_png(); im = Image.open(io.BytesIO(png)).convert("RGB")
+        box = (int(c * 16 - cx), r * 16, int(c * 16 - cx) + 16, r * 16 + 16)
+        crop = im.crop(box); frames.append(crop)
+        px = list(crop.getdata()); means.append([round(sum(p[k] for p in px) / 256, 1) for k in range(3)])
+        t = crop.tobytes()
+        if t not in uniq: uniq.append(t)
+    cols = {}
+    for p in frames[0].getdata(): cols[p] = cols.get(p, 0) + 1
+    # montage: first 32 frames, 8x zoom, 8 per row
+    zoom = 6
+    sheet = Image.new("RGB", (16 * zoom * 8, 16 * zoom * 4))
+    for i, f in enumerate(frames[:32]): sheet.paste(f.resize((16 * zoom, 16 * zoom), Image.NEAREST), ((i % 8) * 16 * zoom, (i // 8) * 16 * zoom))
+    sheet.save(os.path.join(out, f"qblock_{lvl}.png"))
+    im = Image.open(io.BytesIO(d.frame_png())).convert("RGB"); im.save(os.path.join(out, f"qblock_{lvl}_screen.png"))
+    res[lvl] = {"block_tile": [c, r], "distinct_frames_in_64": len(uniq), "first_frame_colours": sorted(cols.items(), key=lambda kv: -kv[1]), "mean_rgb_per_frame": means,
+                "changes_at_frames": [i for i in range(1, 64) if means[i] != means[i - 1]]}
+    d.close()
+json.dump(res, open(os.path.join(out, "qblocks.json"), "w"), indent=1)
+for k, v in res.items(): print(k, v["block_tile"], "distinct", v["distinct_frames_in_64"], "changes at", v["changes_at_frames"], "colours", v["first_frame_colours"][:5])

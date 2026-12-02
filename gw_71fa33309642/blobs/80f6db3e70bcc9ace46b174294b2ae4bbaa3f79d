@@ -1,0 +1,130 @@
+"""Re-play a recorded input log (RLE of button masks per logic frame; bits left=1 right=2 down=4 B=8 A=16 start=32) on an UNMODIFIED build
+from a fresh page, pressing the real keyboard keys (KeyboardEvents on window) - this is the evidence run for a bot-found log.
+  --mode manual   : ?manual build, SMB.step(1) per frame (deterministic, fast); screenshots every --every frames and at every state/level/area change
+  --mode realtime : normal page, requestAnimationFrame loop at 60 Hz; the keys of frame n are pressed just before logic frame n (hook on game.update); video recorded
+usage: replay_log.py --build DIR --log camp.json --out OUTDIR [--tag T] [--mode manual|realtime] [--hash '#level=1-2'] [--until-frame N]"""
+import sys, os, json, io, argparse, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playwright.sync_api import sync_playwright
+from PIL import Image
+
+KEYS = [('left', 'ArrowLeft', 1), ('right', 'ArrowRight', 2), ('down', 'ArrowDown', 4), ('B', 'KeyZ', 8), ('A', 'KeyX', 16)]
+HOOK = r"""
+window.RP = (function () {
+  const SMB = window.SMB, g = () => SMB.game;
+  const CODES = %s;
+  let cur = 0; let log = []; let idx = 0; const trace = []; let sig = ''; let sampler = null; const samples = [];
+  const snd = []; window.__snd = snd;
+  const S = SMB.Sound;
+  for (const k of ['play', 'playMusic', 'stopMusic', 'pauseMusic', 'resumeMusic', 'setFast']) { const f = S && S[k]; if (!f) continue;
+    S[k] = function (...a) { snd.push({f: g().frame, k, a: a.filter(x => typeof x !== 'function').map(String), muted: !!S.muted, have: a[0] ? !!S.sources[a[0]] : null}); return f.apply(this, a); }; }
+  function press(mask) {
+    for (const [name, code, bit] of CODES) {
+      const was = !!(cur & bit), is = !!(mask & bit);
+      if (is && !was) window.dispatchEvent(new KeyboardEvent('keydown', {code, bubbles: true, cancelable: true}));
+      if (!is && was) window.dispatchEvent(new KeyboardEvent('keyup', {code, bubbles: true, cancelable: true}));
+    }
+    cur = mask;
+  }
+  const tap = (code) => { window.dispatchEvent(new KeyboardEvent('keydown', {code, bubbles: true})); };
+  const rel = (code) => { window.dispatchEvent(new KeyboardEvent('keyup', {code, bubbles: true})); };
+  function info() { const G = g(), p = G.player; return {fr: G.frame, st: G.state, lv: G.levelId, ar: G.area && G.area.name, x: p && +p.x.toFixed(1), y: p && +p.y.toFixed(1), sc: G.score, co: G.coins, li: G.lives, t: G.time, pw: p && p.power, dead: p && !!p.dead, i: idx}; }
+  function note() { const G = g(); const s = G.state + '|' + G.levelId + '|' + (G.area && G.area.name) + '|' + G.lives; if (s !== sig) { sig = s; const o = info(); trace.push(o); return true; } return false; }
+  // title -> play like a player: press Enter, release, wait for the intro to end
+  function startFromTitle(stepper) {
+    tap('Enter'); stepper(1); rel('Enter'); let n = 1; while (g().state !== 'play' && n < 900) { stepper(1); n++; } return n;
+  }
+  function setLog(l) { log = l; idx = 0; }
+  // manual mode: run until the signature changes or `max` frames elapsed or log ends
+  function runManual(max) {
+    let n = 0; const before = sig;
+    while (idx < log.length && n < max) { press(log[idx]); SMB.step(1); idx++; n++; if (sampler) samples.push([idx, sampler(g())]); if (note()) { break; } }
+    return {n, idx, done: idx >= log.length, info: info()};
+  }
+  // realtime mode: feed the keys of log[idx] right before each logic frame
+  function hookRealtime() {
+    const G = g(), orig = G.update.bind(G);
+    let armed = false;
+    G.update = function () { if (!armed && G.state === 'play') armed = true; if (armed && idx < log.length) { press(log[idx]); idx++; } else { press(0); } orig(); note(); };
+  }
+  return {setSample: (src) => { sampler = new Function('g', 'return (' + src + ');'); }, samples: () => samples, press, startFromTitle, setLog, runManual, hookRealtime, info, trace: () => trace, sounds: () => snd, pos: () => idx, tap, rel};
+})();
+""" % json.dumps(KEYS)
+
+def unrle(r): return [m for m, n in r for _ in range(n)]
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--build", required=True); ap.add_argument("--log", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--tag", default="replay"); ap.add_argument("--mode", default="manual"); ap.add_argument("--hash", default="")
+    ap.add_argument("--every", type=int, default=6); ap.add_argument("--scale", type=int, default=2); ap.add_argument("--tail", type=int, default=300)
+    ap.add_argument("--browser", default="chromium"); ap.add_argument("--no-gif", action="store_true"); ap.add_argument("--until-frame", type=int, default=0); ap.add_argument("--keep-periodic", action="store_true", help="save every periodic snapshot as PNG"); ap.add_argument("--snap-from", type=int, default=0, help="periodic snapshots/gif frames only from this log index on"); ap.add_argument("--sample", default="", help="JS expression of g (SMB.game) evaluated after every logic frame (manual mode) -> <tag>_samples.json")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    j = json.load(open(a.log)); log = unrle(j["log_rle"])
+    if a.until_frame: log = log[:a.until_frame]
+    pw = sync_playwright().start()
+    b = pw.firefox.launch() if a.browser == "firefox" else pw.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
+    ctxargs = dict(viewport={"width": 256 * a.scale, "height": 240 * a.scale})
+    if a.mode == "realtime": ctxargs.update(record_video_dir=os.path.join(a.out, "video_" + a.tag), record_video_size={"width": 256 * a.scale, "height": 240 * a.scale})
+    ctx = b.new_context(**ctxargs); pg = ctx.new_page()
+    console, errors, failed = [], [], []
+    pg.on("console", lambda m: console.append((m.type, m.text))); pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("requestfailed", lambda r: failed.append(r.url))
+    url = "file://" + os.path.abspath(a.build) + "/index.html" + ("?manual" if a.mode == "manual" else "") + a.hash
+    pg.goto(url); pg.wait_for_function("window.SMB && SMB.loaded", timeout=30000)
+    pg.evaluate(HOOK)
+    shots, frames = [], []
+    scr = pg.locator("#screen")
+    def snap(name=None, gif=True):
+        png = scr.screenshot()
+        if name: open(os.path.join(a.out, name), "wb").write(png)
+        if gif and not a.no_gif: frames.append(Image.open(io.BytesIO(png)).convert("P", palette=Image.ADAPTIVE))
+    t0 = time.time()
+    if a.mode == "manual":
+        n0 = pg.evaluate("RP.startFromTitle((n) => SMB.step(n))")
+        if a.sample: pg.evaluate("RP.setSample(%s)" % json.dumps(a.sample))
+        pg.evaluate("RP.setLog(%s)" % json.dumps(log))
+        done = False; f = 0; tail = 0
+        while not done:
+            r = pg.evaluate("RP.runManual(%d)" % a.every)
+            f += r["n"]
+            st = r["info"]
+            if f >= a.snap_from: snap(f"{a.tag}_f{f:05d}.png" if a.keep_periodic else None)
+            tr = pg.evaluate("RP.trace()")
+            if len(tr) > len(shots):
+                for t in tr[len(shots):]:
+                    nm = f"{a.tag}_{t['i']:05d}_{t['st']}_{t['lv']}_{t['ar']}.png"; snap(nm, gif=False); shots.append(nm)
+            done = r["done"]
+        # tail: no keys, let the end of the level play out
+        pg.evaluate("RP.setLog(%s)" % json.dumps([0] * a.tail))
+        d2 = False
+        while not d2:
+            r = pg.evaluate("RP.runManual(%d)" % (a.every * 2)); snap(); d2 = r["done"]
+            tr = pg.evaluate("RP.trace()")
+            for t in tr[len(shots):]:
+                nm = f"{a.tag}_t{t['i']:05d}_{t['st']}_{t['lv']}_{t['ar']}.png"; snap(nm, gif=False); shots.append(nm)
+    else:
+        pg.evaluate("RP.setLog(%s)" % json.dumps(log))
+        pg.evaluate("RP.hookRealtime()")
+        pg.evaluate("RP.tap('Enter')"); time.sleep(0.1); pg.evaluate("RP.rel('Enter')")
+        last = -1
+        while True:
+            time.sleep(0.5)
+            i = pg.evaluate("RP.pos()")
+            tr = pg.evaluate("RP.trace()")
+            for t in tr[len(shots):]:
+                nm = f"{a.tag}_{t['i']:05d}_{t['st']}_{t['lv']}_{t['ar']}.png"; snap(nm, gif=False); shots.append(nm)
+            if i >= len(log): break
+            if time.time() - t0 > 3 * len(log) / 60 + 120: print("timeout"); break
+        time.sleep(a.tail / 60)
+    final = pg.evaluate("RP.info()")
+    out = {"build": a.build, "mode": a.mode, "browser": a.browser, "frames_in_log": len(log), "seconds": round(time.time() - t0, 1), "final": final, "trace": pg.evaluate("RP.trace()"),
+           "events": pg.evaluate("SMB.game.events ? SMB.game.events.slice() : []"), "sound_calls": pg.evaluate("RP.sounds()"), "console": console, "errors": errors, "failed": failed}
+    json.dump(out, open(os.path.join(a.out, a.tag + "_trace.json"), "w"), indent=1)
+    if a.sample: json.dump(pg.evaluate("RP.samples()"), open(os.path.join(a.out, a.tag + "_samples.json"), "w"))
+    if frames:
+        frames[0].save(os.path.join(a.out, a.tag + ".gif"), save_all=True, append_images=frames[1:], duration=int(1000 * a.every / 60), loop=0, optimize=True)
+    ctx.close(); b.close(); pw.stop()
+    print("final", final); print("states", [(t['i'], t['st'], t['lv'], t['ar'], t['li']) for t in out["trace"]]); print("errors", errors, "failed", len(failed))
+
+if __name__ == "__main__": main()

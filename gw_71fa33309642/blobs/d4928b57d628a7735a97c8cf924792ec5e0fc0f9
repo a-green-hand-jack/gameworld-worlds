@@ -1,0 +1,31 @@
+"""Decode every audio asset of a build and report duration, peak/RMS, leading/trailing silence, dominant pitch contour (SFX)."""
+import sys, os, json
+import numpy as np, soundfile as sf
+adir = os.path.join(sys.argv[1], 'assets', 'audio'); out = sys.argv[2]
+def db(x): return round(20 * np.log10(max(x, 1e-9)), 1)
+R = {}
+for f in sorted(os.listdir(adir)):
+    if not f.endswith('.ogg'): continue
+    y, sr = sf.read(os.path.join(adir, f), dtype='float32')
+    if y.ndim > 1: y = y.mean(1)
+    name = f[:-4]
+    thr = 10 ** (-50 / 20)
+    nz = np.nonzero(np.abs(y) > thr)[0]
+    lead = round(nz[0] / sr * 1000) if len(nz) else None; tail = round((len(y) - nz[-1]) / sr * 1000) if len(nz) else None
+    info = {'sec': round(len(y) / sr, 3), 'sr': sr, 'peak_db': float(db(np.abs(y).max())), 'rms_db': float(db(np.sqrt((y ** 2).mean()))), 'lead_silence_ms': lead, 'tail_silence_ms': tail}
+    # pitch contour via FFT peaks in 40 ms windows (SFX only)
+    if len(y) / sr < 3.0:
+        w = int(sr * 0.04); cont = []
+        for i in range(0, len(y) - w, w):
+            seg = y[i:i + w] * np.hanning(w)
+            if np.abs(seg).max() < 0.02: cont.append(0); continue
+            sp = np.abs(np.fft.rfft(seg, 8192)); fr = np.fft.rfftfreq(8192, 1 / sr)
+            m = (fr > 60) & (fr < 4000); cont.append(int(fr[m][np.argmax(sp[m])]))
+        info['pitch_hz_per_40ms'] = cont
+    # loop seam for music: discontinuity between last and first sample
+    if len(y) / sr >= 3.0:
+        info['loop_seam_jump'] = round(float(abs(y[-1] - y[0])), 4)
+        info['loop_seam_jump_vs_typical_step'] = round(float(np.abs(np.diff(y)).mean()), 4)
+    R[name] = info
+json.dump(R, open(out, 'w'), indent=1, default=float)
+for k, v in R.items(): print(k, {a: b for a, b in v.items() if a != 'pitch_hz_per_40ms'}, ('pitch ' + str(v['pitch_hz_per_40ms'][:14])) if 'pitch_hz_per_40ms' in v else '')

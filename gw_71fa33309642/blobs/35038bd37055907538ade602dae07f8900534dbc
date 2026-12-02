@@ -1,0 +1,15 @@
+after prefix [9216, 'play', '2-1', 'main', 34, 194, 66200, 14, 3, 400, 0]
+level 2-1 start [9216, 'play', '2-1', 'main', 34, 194, 66200, 14, 3, 400, 0]
+  width 60 {'ok': True, 'depth': 320, 'stat': {'depth': 319, 'evals': 2115305}, 'ms': 50834, 'state': 'flag', 'level': '2-1'}
+  done {'level': '2-1', 'start_idx': 9065, 'beam_frames': 2561, 'idle_frames': 582, 'width': 60, 'search_ms': 50834, 'state_after': [12359, 'play', '2-2', 'intro', 34, 194, 82800, 16, 3, 400, 0]}
+level 2-2 start [12359, 'play', '2-2', 'intro', 34, 194, 82800, 16, 3, 400, 0]
+  width 60 {'ok': True, 'depth': 306, 'stat': {'depth': 305, 'evals': 1920827}, 'ms': 32071, 'state': 'flag', 'level': '2-2'}
+  done {'level': '2-2', 'start_idx': 12208, 'beam_frames': 2456, 'idle_frames': 588, 'width': 60, 'search_ms': 32071, 'state_after': [15403, 'play', '2-3', 'main', 34, 194, 99150, 21, 3, 300, 0]}
+level 2-3 start [15403, 'play', '2-3', 'main', 34, 194, 99150, 21, 3, 300, 0]
+  width 60 {'ok': True, 'depth': 176, 'stat': {'depth': 175, 'evals': 1163330}, 'ms': 16971, 'state': 'flag', 'level': '2-3'}
+  done {'level': '2-3', 'start_idx': 15252, 'beam_frames': 1410, 'idle_frames': 569, 'width': 60, 'search_ms': 16971, 'state_after': [17382, 'play', '2-4', 'main', 34, 98, 113350, 31, 3, 300, 0]}
+level 2-4 start [17382, 'play', '2-4', 'main', 34, 98, 113350, 31, 3, 300, 0]
+  width 60 {'ok': True, 'depth': 110, 'stat': {'depth': 109, 'evals': 712874}, 'ms': 12126, 'state': 'axe', 'level': '2-4'}
+  done {'level': '2-4', 'start_idx': 17231, 'beam_frames': 885, 'idle_frames': 698, 'width': 60, 'search_ms': 12126, 'state_after': [18965, 'clearscreen', '2-4', 'main', 2424, 194, 127150, 34, 3, 0, 0]}
+idle to title 600 [19565, 'title', '1-1', 'main', 34, 194, 127150, 34, 3, 0, 0]
+total frames 19414 wall 112.2

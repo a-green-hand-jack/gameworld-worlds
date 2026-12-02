@@ -1,0 +1,67 @@
+"""Find natural keyboard logs for the 1-2 warp zone: replay the campaign log (real keys, instrumented copy) to the last pit of 1-2,
+then beam-search (A) up the rising lift onto the ceiling and (B) to each of the three warp pipes.
+usage: beam_warp.py INSTR_BUILD CAMPAIGN.json OUT.json   -> OUT has full logs (title..warp) per pipe; replay with tools/replay_log.py on the unmodified build."""
+import sys, os, json, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+from campaign import rle
+HERE = os.path.dirname(os.path.abspath(__file__))
+build, camp, out = sys.argv[1:4]
+width = int(os.environ.get('W', '120'))
+c = json.load(open(camp))
+from replay_log import unrle
+full = unrle(c['log_rle'])
+seg = [s for s in c['segments'] if s['level'] == '1-2'][0]
+d = Drive(build, hash_="", scale=1)
+d.pg.add_script_tag(path=os.path.join(HERE, "smb_search.js"))
+d.js("SRCH.muteAll(); SRCH.CFG.power=4; SRCH.startGame()")
+prefix = full[:seg['start_idx']]
+d.js("SRCH.applyLog(%s)" % json.dumps(prefix))
+print('at 1-2 start', d.js("SRCH.trace()"), flush=True)
+n = 0
+while True:
+    d.js("SRCH.applyLog(%s)" % json.dumps(full[seg['start_idx'] + n: seg['start_idx'] + n + 1])); n += 1
+    t = d.js("SRCH.trace()")
+    if t[3] == 'main' and t[4] >= 2300: break
+    if n > 4000: raise SystemExit('never reached x 2300: %s' % t)
+base = prefix + full[seg['start_idx']: seg['start_idx'] + n]
+print('start of search', d.js("SRCH.trace()"), 'frames', len(base), flush=True)
+d.js("window.__s0 = SRCH.snapshot()")
+t0 = time.time()
+CUSTOM = "(g,p)=> (p.x>=2440 ? 4*(208-(p.y+p.h)) : 0)"
+d.js("SRCH.CFG.custom = %s; SRCH.CFG.warp = false; SRCH.CFG.avoidArea = 'exit'" % CUSTOM)
+for w in (width, width * 2, width * 4):
+    d.js("SRCH.restore(window.__s0)")
+    A = d.js("SRCH.beam({width:%d, L:8, maxDepth:260, done:(g)=> g.player.x>=2600 && g.player.y+g.player.h<=33 && g.area.name==='main'})" % w)
+    print('A width', w, {k: v for k, v in A.items() if k != 'log'}, flush=True)
+    if A.get('ok'): break
+if not A.get('ok'): raise SystemExit('stage A failed')
+d.js("SRCH.restore(window.__s0); SRCH.applyLog(%s)" % json.dumps(A['log']))
+print('after A', d.js("SRCH.trace()"), flush=True)
+d.js("window.__s1 = SRCH.snapshot()")
+res = {'start_frames': len(base), 'A_frames': len(A['log']), 'pipes': {}}
+# B1: run along the ceiling and drop through the hole (cols 187-189) into the warp room
+d.js("SRCH.CFG.custom = null; SRCH.CFG.avoidArea = null; SRCH.CFG.warp = false; SRCH.CFG.goal = null")
+for w in (width, width * 2, width * 4):
+    d.js("SRCH.restore(window.__s1)")
+    B1 = d.js("SRCH.beam({width:%d, L:6, maxDepth:400, done:(g)=> g.player.x>2900 && g.player.onGround && g.player.y+g.player.h>=150 && g.area.name==='main'})" % w)
+    print('B1 width', w, {k: v for k, v in B1.items() if k != 'log'}, flush=True)
+    if B1.get('ok'): break
+if not B1.get('ok'): raise SystemExit('stage B1 failed')
+d.js("SRCH.restore(window.__s1); SRCH.applyLog(%s)" % json.dumps(B1['log']))
+print('after B1', d.js("SRCH.trace()"), flush=True)
+d.js("window.__s2 = SRCH.snapshot()")
+res['B1_frames'] = len(B1['log'])
+for world, px in ((4, 2854), (3, 2918), (2, 2982)):
+    d.js("SRCH.CFG.warp = true; SRCH.CFG.goal = {area:'main', x:%d, feet:160}" % px)
+    for w in (width, width * 2):
+        d.js("SRCH.restore(window.__s2)")
+        B = d.js("SRCH.beam({width:%d, L:4, maxDepth:300})" % w)
+        print('B world', world, 'width', w, {k: v for k, v in B.items() if k != 'log'}, flush=True)
+        if B.get('ok'): break
+    if not B.get('ok'): continue
+    log = base + A['log'] + B1['log'] + B['log']
+    res['pipes'][str(world)] = {'frames': len(log), 'end': d.js("SRCH.trace()"), 'log_rle': rle(log)}
+    json.dump(res, open(out, 'w'))
+print('done wall', round(time.time() - t0, 1))
+d.close()

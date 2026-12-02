@@ -1,0 +1,18 @@
+"""Search for a single-life bot run of 1-1 (seeded attempts at full speed), save the winning input log (RLE) for tools/replay.py.
+usage: bot_search.py BUILD_DIR OUT_JSON [seed0] [attempts]"""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from smb_drive import Drive
+from replay import rle
+build, out = sys.argv[1], sys.argv[2]
+seed0 = int(sys.argv[3]) if len(sys.argv) > 3 else 2000; attempts = int(sys.argv[4]) if len(sys.argv) > 4 else 300
+d = Drive(build, scale=1)
+r = d.js("BOT.search({seed0: %d, attempts: %d})" % (seed0, attempts))
+hist = d.js("BOT.hist || []")
+if r and r.get('log'):
+    json.dump({'seed': r['seed'], 'cfg': r['cfg'], 'frames': r['frames'], 'score': r['score'], 'time_left': r['time'], 'attempts_before_win': r['attempt'],
+               'rle': rle(r['log']), 'note': 'inputs per logic frame from the moment the level starts (after title Enter + intro); bits: left=1,right=2,down=4,B=8,A=16'}, open(out, 'w'))
+    print('WIN seed', r['seed'], 'after', r['attempt'], 'failed attempts, frames', r['frames'])
+else:
+    print('no win in', attempts, 'attempts; best', r, 'last outcomes', hist[-5:])
+d.close()
